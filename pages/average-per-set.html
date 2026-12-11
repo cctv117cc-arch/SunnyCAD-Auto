@@ -3,165 +3,118 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Tính độ dài marker và định mức vải trung bình cho mỗi set.">
+    <meta name="description" content="Tính Average per set, chia ratio size và roundup stripe.">
     <title>Average per set | Sunny CAD</title>
     <link rel="stylesheet" href="../wwwroot/css/average-per-set.css">
     <script src="../wwwroot/js/average-per-set.js" defer></script>
 </head>
 <body>
     <header class="app-header">
-        <a class="brand" href="average-per-set.html">
-            SUNNY CAD
-        </a>
-        <span>
-            Công cụ tính toán
-        </span>
+        <a class="brand" href="average-per-set.html">SUNNY CAD</a>
+        <span>Công cụ tính toán</span>
     </header>
     <main class="page-shell">
         <div class="page-heading">
             <div>
-                <p class="eyebrow">
-                    SHEET 1 / TÍNH
-                </p>
-                <h1>
-                    Average per set
-                </h1>
-                <p class="description">
-                    Tính định mức vải trung bình từ độ dài marker, ratio và số lớp.
-                </p>
+                <p class="eyebrow">CÔNG CỤ TÍNH ĐỊNH MỨC</p>
+                <h1>Average per set</h1>
+                <p class="description">Tính định mức marker, chia ratio size và làm tròn stripe trên cùng một màn hình.</p>
             </div>
-            <button type="button" id="reset-calculation" class="button-secondary">
-                Đặt lại
-            </button>
+            <button type="button" id="reset-calculation" class="button-secondary">Đặt lại sheet</button>
         </div>
 
-        <!-- Marker inputs and calculated values share the same row. -->
-        <section class="surface" aria-labelledby="input-heading">
-            <div class="section-toolbar">
-                <h2 id="input-heading">
-                    Thông tin marker
-                </h2>
-                <div class="row-control">
-                    <label for="number-of-unit">
-                        Số lượng cần tính
-                    </label>
-                    <input type="number" id="number-of-unit" min="1" max="1000" step="1" value="8" required aria-describedby="row-count-hint">
+        <nav class="sheet-tabs" role="tablist" aria-label="Các sheet tính toán">
+            <button type="button" class="sheet-tab" id="tab-average" role="tab" aria-selected="true" aria-controls="panel-average" tabindex="0" data-sheet="average">Average</button>
+            <button type="button" class="sheet-tab" id="tab-ratio" role="tab" aria-selected="false" aria-controls="panel-ratio" tabindex="-1" data-sheet="ratio">Ratio</button>
+            <button type="button" class="sheet-tab" id="tab-roundup" role="tab" aria-selected="false" aria-controls="panel-roundup" tabindex="-1" data-sheet="roundup">Roundup stripe</button>
+        </nav>
+
+        <section class="sheet-panel" id="panel-average" role="tabpanel" aria-labelledby="tab-average">
+            <section class="surface" aria-labelledby="average-heading">
+                <div class="section-toolbar">
+                    <h2 id="average-heading">Thông tin marker</h2>
+                    <div class="row-control">
+                        <label for="number-of-unit">Số lượng cần tính</label>
+                        <input type="number" id="number-of-unit" min="1" max="1000" step="1" value="8" required aria-describedby="average-row-hint">
+                    </div>
                 </div>
-            </div>
-            <p id="row-count-hint" class="table-hint">
-                Mặc định 8 dòng. Có thể nhập từ 1 đến 1.000 dòng marker.
-            </p>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Bảng nhập thông tin marker">
-                <table>
-                    <caption class="visually-hidden">
-                        Nhập yard, inch, P32, ratio và số lớp để tự động tính các kết quả theo dòng.
-                    </caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">
-                                STT
-                            </th>
-                            <th scope="col">
-                                Yard
-                            </th>
-                            <th scope="col">
-                                Inch
-                            </th>
-                            <th scope="col">
-                                P32
-                            </th>
-                            <th scope="col">
-                                Ratio (set)
-                            </th>
-                            <th scope="col">
-                                Number of Layer
-                            </th>
-                            <th scope="col" class="calculated">
-                                Length of Marker
-                                <span class="unit">
-                                    yard
-                                </span>
-                            </th>
-                            <th scope="col" class="calculated">
-                                Length of Marker per set
-                                <span class="unit">
-                                    yard/set
-                                </span>
-                            </th>
-                            <th scope="col" class="calculated">
-                                Length of Marker × Layer
-                                <span class="unit">
-                                    yard
-                                </span>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody id="marker-rows">
-                    </tbody>
-                </table>
-            </div>
-            <p class="table-hint">
-                P32 là số phần 1/32 inch. Kết quả hiển thị 4 chữ số thập phân. Dấu “—” nghĩa là chưa thể tính; hãy kiểm tra dữ liệu và ratio.
-            </p>
+                <p id="average-row-hint" class="table-hint">Mặc định 8 dòng. Có thể nhập từ 1 đến 1.000 dòng marker.</p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Bảng Average per set">
+                    <table>
+                        <caption class="visually-hidden">Nhập thông số marker để tự động tính kết quả.</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">STT</th>
+                                <th scope="col">Yard</th>
+                                <th scope="col">Inch</th>
+                                <th scope="col">P32</th>
+                                <th scope="col">Ratio (set)</th>
+                                <th scope="col">Number of Layer</th>
+                                <th scope="col" class="calculated">Length of Marker <span class="unit">yard</span></th>
+                                <th scope="col" class="calculated">Length of Marker per set <span class="unit">yard/set</span></th>
+                                <th scope="col" class="calculated">Length of Marker × Layer <span class="unit">yard</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="marker-rows"></tbody>
+                    </table>
+                </div>
+                <p class="table-hint">P32 là số phần 1/32 inch. Kết quả được làm tròn đến 4 chữ số thập phân.</p>
+            </section>
+            <section class="summary-grid" aria-label="Kết quả Average" aria-live="polite" aria-atomic="true">
+                <div class="summary-card"><h2>Total (set)</h2><output id="total-set">0.0000</output><p>Tổng Ratio × Number of Layer</p></div>
+                <div class="summary-card"><h2>Total (yard)</h2><output id="total-yard">0.0000</output><p>Tổng độ dài marker × số lớp</p></div>
+                <div class="summary-card summary-primary"><h2>Average per set</h2><output id="average-per-set">0.0000</output><p>yard/set · Total (yard) / Total (set)</p></div>
+            </section>
+            <details class="formula-panel"><summary>Công thức tính</summary><p>Length of Marker = yard + (inch + P32 / 32) / 36</p><p>Length of Marker per set = Length of Marker / Ratio (set)</p><p>Length of Marker × Layer = Length of Marker × Number of Layer</p></details>
         </section>
 
-        <!-- Totals are derived from all currently visible marker rows. -->
-        <section class="summary-grid" aria-label="Kết quả tính toán tổng" aria-live="polite" aria-atomic="true">
-            <div class="summary-card">
-                <h2>
-                    Total (set)
-                </h2>
-                <output id="total-set">
-                    0.0000
-                </output>
-                <p>
-                    Tổng Ratio × Number of Layer
-                </p>
-            </div>
-            <div class="summary-card">
-                <h2>
-                    Total (yard)
-                </h2>
-                <output id="total-yard">
-                    0.0000
-                </output>
-                <p>
-                    Tổng độ dài marker × số lớp
-                </p>
-            </div>
-            <div class="summary-card summary-primary">
-                <h2>
-                    Average per set
-                </h2>
-                <output id="average-per-set">
-                    0.0000
-                </output>
-                <p>
-                    yard/set · Total (yard) / Total (set)
-                </p>
-            </div>
+        <section class="sheet-panel" id="panel-ratio" role="tabpanel" aria-labelledby="tab-ratio" hidden>
+            <section class="surface" aria-labelledby="ratio-heading">
+                <div class="section-toolbar">
+                    <div><h2 id="ratio-heading">Chia ratio size</h2><p class="section-description">Dòng đầu là ratio gốc; các dòng sau chia nhỏ tổng ratio đó.</p></div>
+                    <div class="row-control"><label for="ratio-row-count">Số dòng</label><input type="number" id="ratio-row-count" min="2" max="100" step="1" value="4"></div>
+                </div>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Bảng chia ratio size">
+                    <table class="ratio-table">
+                        <caption class="visually-hidden">Nhập ratio size theo dòng và số lớp.</caption>
+                        <thead id="ratio-head"></thead>
+                        <tbody id="ratio-rows"></tbody>
+                        <tfoot id="ratio-foot"></tfoot>
+                    </table>
+                </div>
+                <p class="table-hint">Tổng size ở cuối bảng được tính từ các dòng chia nhỏ trừ ratio gốc. Có thể sửa tên từng dòng.</p>
+            </section>
+            <section class="summary-grid ratio-summary" aria-label="Tổng ratio" aria-live="polite" aria-atomic="true">
+                <div class="summary-card"><h2>Tổng số cái</h2><output id="ratio-total-pieces">0</output><p>Tổng ratio của các dòng</p></div>
+                <div class="summary-card summary-primary"><h2>Tổng số cái × số lớp</h2><output id="ratio-layered-pieces">0</output><p>Tổng ratio sau khi nhân số lớp</p></div>
+            </section>
         </section>
-        <p id="calculation-status" role="status">
-        </p>
-        <details class="formula-panel">
-            <summary>
-                Công thức tính
-            </summary>
-            <p>
-                Length of Marker = yard + (inch + P32 / 32) / 36
-            </p>
-            <p>
-                Length of Marker per set = Length of Marker / Ratio (set)
-            </p>
-            <p>
-                Length of Marker × Layer = Length of Marker × Number of Layer
-            </p>
-        </details>
-        <noscript>
-            <p>
-                Vui lòng bật JavaScript để sử dụng công cụ tính toán.
-            </p>
-        </noscript>
+
+        <section class="sheet-panel" id="panel-roundup" role="tabpanel" aria-labelledby="tab-roundup" hidden>
+            <section class="surface" aria-labelledby="roundup-heading">
+                <div class="section-toolbar">
+                    <div><h2 id="roundup-heading">Roundup stripe</h2><p class="section-description">Làm tròn tổng chiều dài lên theo repeat đã nhập.</p></div>
+                    <div class="row-control"><label for="roundup-row-count">Số dòng</label><input type="number" id="roundup-row-count" min="1" max="1000" step="1" value="8"></div>
+                </div>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Bảng roundup stripe">
+                    <table>
+                        <caption class="visually-hidden">Nhập độ dài yard, inch, P32 và repeat để tính roundup.</caption>
+                        <thead><tr><th scope="col">STT</th><th scope="col">Yard</th><th scope="col">Inch</th><th scope="col">P32</th><th scope="col">Repeat <span class="unit">inch</span></th><th scope="col" class="calculated">Total by inch</th><th scope="col" class="calculated">Total of repeat</th><th scope="col" class="calculated">Roundup by inch</th><th scope="col" class="calculated">Roundup plus</th></tr></thead>
+                        <tbody id="roundup-rows"></tbody>
+                        <tfoot id="roundup-foot"></tfoot>
+                    </table>
+                </div>
+                <p class="table-hint">Nhập repeat lớn hơn 0 để tính roundup. Độ dài quy đổi sang inch; kết quả hiển thị 4 chữ số thập phân.</p>
+            </section>
+            <section class="summary-grid roundup-summary" aria-label="Tổng roundup" aria-live="polite" aria-atomic="true">
+                <div class="summary-card"><h2>Total by inch</h2><output id="roundup-total-inch">0.0000</output><p>Tổng độ dài chưa làm tròn</p></div>
+                <div class="summary-card"><h2>Total of repeat</h2><output id="roundup-total-repeat">0.0000</output><p>Tổng số repeat cần dùng</p></div>
+                <div class="summary-card"><h2>Roundup by inch</h2><output id="roundup-total-rounded">0.0000</output><p>Tổng độ dài sau làm tròn</p></div>
+                <div class="summary-card summary-primary"><h2>Roundup plus</h2><output id="roundup-total-plus">0.0000</output><p>Tổng độ dài sau làm tròn cộng thêm repeat mỗi dòng</p></div>
+            </section>
+        </section>
+        <p id="calculation-status" role="status" aria-live="polite"></p>
+        <noscript><p>Vui lòng bật JavaScript để sử dụng công cụ tính toán.</p></noscript>
     </main>
 </body>
 </html>
