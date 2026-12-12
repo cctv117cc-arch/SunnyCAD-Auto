@@ -16,13 +16,22 @@ function roundResult(value) {
     return Number(value.toFixed(4));
 }
 
-/** Format a calculation while keeping invalid results readable. */
-function formatResult(value, decimals = 4) {
-    return value !== null && Number.isFinite(value) ? value.toFixed(decimals) : '—';
+/** Round a result to four decimals and hide unnecessary trailing zeroes. */
+function formatResult(value) {
+    if (value === null || !Number.isFinite(value)) {
+        return '—';
+    }
+    const roundedValue = Number(value.toFixed(4));
+    return String(roundedValue === 0 ? 0 : roundedValue);
+}
+
+/** Format Sheet 2 values as integers without adding decimal zeroes. */
+function formatInteger(value) {
+    return Number.isInteger(value) ? String(value) : '—';
 }
 
 /** Create a labeled number input from a field definition. */
-function createNumberInput({ id, label, value = 0, min = 0, step = 'any', required = true, field }) {
+function createNumberInput({ id, label, value = '', min = 0, step = 'any', required = false, field, placeholder = String(value) }) {
     const input = document.createElement('input');
     input.type = 'number';
     input.id = id;
@@ -30,9 +39,31 @@ function createNumberInput({ id, label, value = 0, min = 0, step = 'any', requir
     input.step = step;
     input.required = required;
     input.value = value;
+    input.placeholder = placeholder;
     input.dataset.field = field;
     input.setAttribute('aria-label', label);
     return input;
+}
+
+/** Read a number input, substituting its calculation default while it is blank. */
+function readNumberInput(input) {
+    if (input.value === '') {
+        return input.dataset.field === 'layer' ? 1 : 0;
+    }
+    return input.valueAsNumber;
+}
+
+/** Treat an empty field as its documented calculation default. */
+function isNumberInputValid(input, value) {
+    return input.value === '' || (input.validity.valid && Number.isFinite(value));
+}
+
+/** Display numeric inputs in their shortest equivalent form after editing. */
+function normalizeInputDisplay(event) {
+    const input = event.target;
+    if (input instanceof HTMLInputElement && input.type === 'number' && input.value !== '' && input.validity.valid) {
+        input.value = String(input.valueAsNumber);
+    }
 }
 
 /** Create one editable table cell. */
@@ -66,7 +97,7 @@ function createMarkerRow(index) {
         { key: 'layer', label: 'Number of Layer', value: 1, min: 1, step: '1' }
     ];
     fields.forEach((field) => {
-        const input = createNumberInput({ ...field, id: `marker-${field.key}-${index + 1}`, label: `${field.label}, dòng ${index + 1}`, value: savedMarkerRows[index]?.[field.key] ?? field.value });
+        const input = createNumberInput({ ...field, id: `marker-${field.key}-${index + 1}`, label: `${field.label}, row ${index + 1}`, value: savedMarkerRows[index]?.[field.key] ?? '', field: field.key, placeholder: String(field.value) });
         row.append(createInputCell(input));
     });
     ['marker', 'perSet', 'layered'].forEach((key) => createOutputCell(row, key));
@@ -84,9 +115,10 @@ function refreshAverage() {
         let valid = true;
         const saved = {};
         row.querySelectorAll('input').forEach((input) => {
-            const fieldValid = input.validity.valid && Number.isFinite(input.valueAsNumber);
+            const numberValue = readNumberInput(input);
+            const fieldValid = isNumberInputValid(input, numberValue);
             input.setAttribute('aria-invalid', String(!fieldValid));
-            values[input.dataset.field] = input.valueAsNumber;
+            values[input.dataset.field] = numberValue;
             saved[input.dataset.field] = input.value;
             valid = valid && fieldValid;
         });
@@ -112,8 +144,8 @@ function refreshAverage() {
     document.getElementById('average-per-set').value = formatResult(hasInvalidInput ? null : average);
     if (activeSheet === 'average') {
         calculationStatus.textContent = hasInvalidInput
-            ? 'Vui lòng nhập số không âm; ratio là số nguyên và số lớp là số nguyên từ 1.'
-            : (hasMissingRatio ? 'Có marker có độ dài nhưng Ratio bằng 0. Nhập Ratio lớn hơn 0 để tính độ dài mỗi set.' : 'Kết quả tự động cập nhật theo dữ liệu đã nhập.');
+            ? 'Enter non-negative values. Ratio and number of layers must be whole numbers, with at least one layer.'
+            : (hasMissingRatio ? 'A marker has a length but a zero ratio. Enter a ratio greater than 0 to calculate length per set.' : 'Results update automatically as you enter data.');
     }
 }
 
@@ -123,7 +155,7 @@ function resizeMarkerRows() {
     const valid = rowCountInput.validity.valid && Number.isInteger(count) && count >= 1 && count <= MAX_ROW_COUNT;
     rowCountInput.setAttribute('aria-invalid', String(!valid));
     if (!valid) {
-        calculationStatus.textContent = 'Số lượng dòng phải là số nguyên từ 1 đến 1.000.';
+        calculationStatus.textContent = 'Enter a whole number of rows from 1 to 1,000.';
         return;
     }
     markerRows.replaceChildren(...Array.from({ length: count }, (_, index) => createMarkerRow(index)));
@@ -133,7 +165,7 @@ function resizeMarkerRows() {
 /** Build the ratio table header using the eight documented sizes. */
 function renderRatioHeader() {
     const row = document.createElement('tr');
-    ['Tên dòng', ...SIZES, 'Số lớp', 'Tổng số cái', 'Tổng số cái × số lớp'].forEach((label) => {
+    ['Row Name', ...SIZES, 'Layers', 'Total Pieces', 'Total Pieces × Layers'].forEach((label) => {
         const cell = document.createElement('th');
         cell.scope = 'col';
         cell.textContent = label;
@@ -150,16 +182,16 @@ function createRatioRow(index) {
     const nameInput = document.createElement('input');
     nameInput.type = 'text';
     nameInput.maxLength = 40;
-    nameInput.value = saved.name ?? (index === 0 ? 'Ratio gốc' : `Chia ${index}`);
+    nameInput.value = saved.name ?? (index === 0 ? 'Base Ratio' : `Split ${index}`);
     nameInput.dataset.field = 'name';
-    nameInput.setAttribute('aria-label', `Tên dòng ${index + 1}`);
+    nameInput.setAttribute('aria-label', `Row name, row ${index + 1}`);
     nameCell.append(nameInput);
     row.append(nameCell);
     SIZES.forEach((size) => {
-        const input = createNumberInput({ id: `ratio-${index + 1}-${size.toLowerCase()}`, label: `${size}, dòng ${index + 1}`, value: saved[size] ?? 0, min: 0, step: '1', field: size });
+        const input = createNumberInput({ id: `ratio-${index + 1}-${size.toLowerCase()}`, label: `${size}, row ${index + 1}`, value: saved[size] ?? '', min: 0, step: '1', field: size, placeholder: '0' });
         row.append(createInputCell(input));
     });
-    const layer = createNumberInput({ id: `ratio-layer-${index + 1}`, label: `Số lớp, dòng ${index + 1}`, value: saved.layer ?? 1, min: 1, step: '1', field: 'layer' });
+    const layer = createNumberInput({ id: `ratio-layer-${index + 1}`, label: `Layers, row ${index + 1}`, value: saved.layer ?? '', min: 1, step: '1', field: 'layer', placeholder: '1' });
     row.append(createInputCell(layer));
     createOutputCell(row, 'pieces');
     createOutputCell(row, 'layered');
@@ -179,45 +211,48 @@ function refreshRatio() {
         let valid = true;
         row.querySelectorAll('input').forEach((input) => {
             const isName = input.dataset.field === 'name';
-            const inputValid = isName || (input.validity.valid && Number.isFinite(input.valueAsNumber));
+            const numberValue = isName ? null : readNumberInput(input);
+            const inputValid = isName || isNumberInputValid(input, numberValue);
             input.setAttribute('aria-invalid', String(!inputValid));
             saved[input.dataset.field] = isName ? input.value : input.value;
             valid = valid && inputValid;
             if (!isName && input.dataset.field !== 'layer') {
-                const value = input.valueAsNumber;
+                const value = numberValue;
                 pieces += value;
                 totals[input.dataset.field] += value;
             }
         });
         savedRatioRows[index] = saved;
-        const layer = row.querySelector('[data-field="layer"]').valueAsNumber;
+        const layer = readNumberInput(row.querySelector('[data-field="layer"]'));
         const layered = pieces * layer;
-        row.querySelector('[data-result="pieces"]').value = formatResult(valid ? pieces : null, 0);
-        row.querySelector('[data-result="layered"]').value = formatResult(valid ? layered : null, 0);
-        totalPieces += pieces;
-        layeredPieces += layered;
+        row.querySelector('[data-result="pieces"]').value = valid ? formatInteger(pieces) : '—';
+        row.querySelector('[data-result="layered"]').value = valid ? formatInteger(layered) : '—';
+        if (index > 0) {
+            totalPieces += pieces;
+            layeredPieces += layered;
+        }
         hasInvalid = hasInvalid || !valid;
     });
-    const baseValues = rows[0] ? Object.fromEntries(SIZES.map((size) => [size, Number(rows[0].querySelector(`[data-field="${size}"]`).valueAsNumber) || 0])) : {};
+    const baseValues = rows[0] ? Object.fromEntries(SIZES.map((size) => [size, readNumberInput(rows[0].querySelector(`[data-field="${size}"]`))])) : {};
     SIZES.forEach((size) => {
         totals[size] -= baseValues[size] ?? 0;
     });
     const foot = document.createElement('tr');
     const label = document.createElement('th');
     label.scope = 'row';
-    label.textContent = 'Tổng phần chia';
+    label.textContent = 'Split Total';
     foot.append(label);
     SIZES.forEach((size) => {
         const cell = document.createElement('td');
-        cell.textContent = formatResult(hasInvalid ? null : totals[size], 0);
+        cell.textContent = hasInvalid ? '—' : formatInteger(totals[size]);
         foot.append(cell);
     });
     foot.append(document.createElement('td'), document.createElement('td'), document.createElement('td'));
     document.getElementById('ratio-foot').replaceChildren(foot);
-    document.getElementById('ratio-total-pieces').value = formatResult(hasInvalid ? null : totalPieces, 0);
-    document.getElementById('ratio-layered-pieces').value = formatResult(hasInvalid ? null : layeredPieces, 0);
+    document.getElementById('ratio-total-pieces').value = hasInvalid ? '—' : formatInteger(totalPieces);
+    document.getElementById('ratio-layered-pieces').value = hasInvalid ? '—' : formatInteger(layeredPieces);
     if (activeSheet === 'ratio') {
-        calculationStatus.textContent = hasInvalid ? 'Vui lòng nhập số nguyên không âm cho ratio size và số nguyên từ 1 cho số lớp.' : 'Tổng phần chia được đối chiếu với ratio gốc.';
+        calculationStatus.textContent = hasInvalid ? 'Enter whole, non-negative size ratios and a whole number of layers of at least 1.' : 'Split totals are calculated excluding the base ratio.';
     }
 }
 
@@ -228,7 +263,7 @@ function resizeRatioRows() {
     const valid = input.validity.valid && Number.isInteger(count) && count >= 2 && count <= 100;
     input.setAttribute('aria-invalid', String(!valid));
     if (!valid) {
-        calculationStatus.textContent = 'Số dòng ratio phải là số nguyên từ 2 đến 100.';
+        calculationStatus.textContent = 'Enter a whole number of ratio rows from 2 to 100.';
         return;
     }
     const body = document.getElementById('ratio-rows');
@@ -250,7 +285,7 @@ function createRoundupRow(index) {
         { key: 'p32', label: 'P32', value: 0, step: 'any' },
         { key: 'repeat', label: 'Repeat inch', value: savedRoundupRows[index - 1]?.repeat ?? 0, step: 'any' }
     ].forEach((field) => {
-        const input = createNumberInput({ id: `roundup-${field.key}-${index + 1}`, label: `${field.label}, dòng ${index + 1}`, value: saved[field.key] ?? field.value, min: 0, step: field.step, field: field.key });
+        const input = createNumberInput({ id: `roundup-${field.key}-${index + 1}`, label: `${field.label}, row ${index + 1}`, value: saved[field.key] ?? (field.key === 'repeat' ? field.value : ''), min: 0, step: field.step, field: field.key, placeholder: '0' });
         row.append(createInputCell(input));
     });
     ['totalInch', 'repeatCount', 'rounded', 'plus'].forEach((key) => createOutputCell(row, key));
@@ -267,9 +302,10 @@ function refreshRoundup() {
         const saved = {};
         let valid = true;
         row.querySelectorAll('input').forEach((input) => {
-            const inputValid = input.validity.valid && Number.isFinite(input.valueAsNumber);
+            const numberValue = readNumberInput(input);
+            const inputValid = isNumberInputValid(input, numberValue);
             input.setAttribute('aria-invalid', String(!inputValid));
-            values[input.dataset.field] = input.valueAsNumber;
+            values[input.dataset.field] = numberValue;
             saved[input.dataset.field] = input.value;
             valid = valid && inputValid;
         });
@@ -291,7 +327,7 @@ function refreshRoundup() {
     document.getElementById('roundup-total-rounded').value = formatResult(hasInvalid ? null : totals.rounded);
     document.getElementById('roundup-total-plus').value = formatResult(hasInvalid ? null : totals.plus);
     if (activeSheet === 'roundup') {
-        calculationStatus.textContent = hasInvalid ? 'Nhập repeat lớn hơn 0 cho dòng có độ dài; các giá trị phải không âm.' : 'Kết quả roundup tự động cập nhật theo dữ liệu đã nhập.';
+        calculationStatus.textContent = hasInvalid ? 'Enter a repeat greater than 0 for rows with a length. Values must be non-negative.' : 'Roundup results update automatically as you enter data.';
     }
 }
 
@@ -302,12 +338,39 @@ function resizeRoundupRows() {
     const valid = input.validity.valid && Number.isInteger(count) && count >= 1 && count <= MAX_ROW_COUNT;
     input.setAttribute('aria-invalid', String(!valid));
     if (!valid) {
-        calculationStatus.textContent = 'Số dòng roundup phải là số nguyên từ 1 đến 1.000.';
+        calculationStatus.textContent = 'Enter a whole number of roundup rows from 1 to 1,000.';
         return;
     }
     const body = document.getElementById('roundup-rows');
     body.replaceChildren(...Array.from({ length: count }, (_, index) => createRoundupRow(index)));
     refreshRoundup();
+}
+
+/** Move to the next editable input in the current row, then the next table row. */
+function moveToNextRowInput(event) {
+    if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement)) {
+        return;
+    }
+    const row = event.target.closest('tr');
+    const tableBody = row?.parentElement;
+    if (!row || !tableBody) {
+        return;
+    }
+    event.preventDefault();
+    const inputs = Array.from(row.querySelectorAll('input'));
+    const currentIndex = inputs.indexOf(event.target);
+    const nextInput = inputs[currentIndex + 1] ?? row.nextElementSibling?.querySelector('input');
+    nextInput?.focus();
+}
+
+/** Apply a repeat edit to every roundup row, as the repeat is shared by the sheet. */
+function syncRoundupRepeat(event) {
+    if (!(event.target instanceof HTMLInputElement) || event.target.dataset.field !== 'repeat') {
+        return;
+    }
+    document.querySelectorAll('#roundup-rows [data-field="repeat"]').forEach((input) => {
+        input.value = event.target.value;
+    });
 }
 
 /** Switch the visible calculator sheet and update accessible tab state. */
@@ -349,11 +412,20 @@ function resetActiveSheet() {
 }
 
 markerRows.addEventListener('input', refreshAverage);
+markerRows.addEventListener('blur', normalizeInputDisplay, true);
+markerRows.addEventListener('keydown', moveToNextRowInput);
 rowCountInput.addEventListener('input', resizeMarkerRows);
 document.getElementById('ratio-row-count').addEventListener('input', resizeRatioRows);
 document.getElementById('ratio-rows').addEventListener('input', refreshRatio);
+document.getElementById('ratio-rows').addEventListener('blur', normalizeInputDisplay, true);
+document.getElementById('ratio-rows').addEventListener('keydown', moveToNextRowInput);
 document.getElementById('roundup-row-count').addEventListener('input', resizeRoundupRows);
-document.getElementById('roundup-rows').addEventListener('input', refreshRoundup);
+document.getElementById('roundup-rows').addEventListener('input', (event) => {
+    syncRoundupRepeat(event);
+    refreshRoundup();
+});
+document.getElementById('roundup-rows').addEventListener('blur', normalizeInputDisplay, true);
+document.getElementById('roundup-rows').addEventListener('keydown', moveToNextRowInput);
 document.querySelectorAll('.sheet-tab').forEach((tab) => {
     tab.addEventListener('click', () => selectSheet(tab.dataset.sheet));
     tab.addEventListener('keydown', (event) => {
