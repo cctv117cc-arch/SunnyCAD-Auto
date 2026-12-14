@@ -5,6 +5,9 @@ tài liệu thiết kế chi tiết màn hình tính toán  `Average per set `
 - V0.1 07/11/2026: tạo trang tính toán dựa theo excel đã có xx
 - V0.2 12/12/2026: update giá trị placeholder, giá trị tính tổng ở sheet 2
 - V0.3 12/12/2026: chuyển tiêu đề trang, tiêu đề sheet và tên cột trên trang web sang tiếng Anh
+- V0.4 12/12/2026: cho phép sửa tên size và tính tổng size theo số lớp từng dòng
+- V0.5 12/12/2026: repeat ở dòng dưới kế thừa giá trị dòng trên, tối ưu sheet vừa một màn hình desktop
+- V0.6 12/12/2026: thêm ví dụ mặc định cho cả ba sheet; nút Reset all sheets khôi phục dữ liệu trống; tăng chiều cao dòng khoảng 1,5 lần.
 
 ## Danh sách các màn hình
 - Tôi muốn tạo trang có multi sheet để thuận tiện tính toán như multi sheet trong excel như sau:
@@ -17,15 +20,16 @@ tài liệu thiết kế chi tiết màn hình tính toán  `Average per set `
 
 - Các kết quả tính toán sẽ được làm tròn đến 4 chữ số sau thập phân, nếu kết quả hay input ko phải là số thập phân thì chỉ hiện thị phần nguyên
 - Khi các input đang focus, nhấn phím enter sẽ thực hiện đi sang input tiếp theo cùng dòng. Nếu là input cuối cùng của dòng thì đi đến dòng tiếp theo 
+- Trên màn hình desktop, nội dung của mỗi sheet cần vừa trong một màn hình; bảng có thể cuộn ngang trên màn hình hẹp.
 
 ### Tiêu đề và tên cột hiển thị trên trang web
 
-Các tiêu đề trang/sheet, tiêu đề kết quả và tên cột trên giao diện web hiển thị bằng tiếng Anh. Nội dung hướng dẫn vẫn dùng tiếng Việt.
+Các tiêu đề trang/sheet, tiêu đề kết quả, tên cột, hint và mô tả trên giao diện web hiển thị bằng tiếng Anh.
 
 | Sheet | Title | Column names |
 | --- | --- | --- |
 | Average | Average per set | No., Yard, Inch, P32, Ratio (set), Number of Layers, Marker Length (yard), Marker Length per Set (yard/set), Marker Length × Layers (yard) |
-| Ratio | Size Ratio Split | Row Name, XS, S, M, L, XL, XXL, 3XL, 4XL, Layers, Total Pieces, Total Pieces × Layers; footer: Split Total |
+| Ratio | Size Ratio Split | Row, editable XS/S/M/L/XL/XXL/3XL/4XL size names, Layers, Total Pieces, Total Pieces × Layers; footer: Split Total |
 | Roundup stripe | Roundup stripe | No., Yard, Inch, P32, Repeat (inch), Total by inch, Total of repeat, Roundup by inch, Roundup plus |
 
 ### Danh sách các mục trên  màn hình và cách xử lý của từng sheet
@@ -74,7 +78,7 @@ Các tiêu đề trang/sheet, tiêu đề kết quả và tên cột trên giao 
 | 1. Vùng nhập số lượng cần |  |  |  |  |  |  |
 | 1.1 | Column | Số lượng cần tính  theo dòng | number | x | I |  |
 | 1.2 | Row | Số lượng cần tính theo cột | number | x | I |  |
-| 2. Vùng input thông tin |  |  |  |  |  | Mặc định có ít nhất 1 cụm thông tin bên dưới. <br >Số lượng cần tính sẽ được xác định mặc định là 4 dòng , Số lượng cần tính theo cột 8 size từ XS đến 4XL , và mặc định có một dòng để nhập tỉ lệ size gốc, 3 dòng sau là nhập vào để chia nhỏ tỉ lệ size gốc  và sẽ có tổng ở dưới cùng cột đó <br > cho phép nhập lại tên ID cho phù hợp|
+| 2. Vùng input thông tin |  |  |  |  |  | Mặc định có ít nhất 1 cụm thông tin bên dưới. <br >Số lượng cần tính sẽ được xác định mặc định là 4 dòng , Số lượng cần tính theo cột 8 size từ XS đến 4XL , và mặc định có một dòng để nhập tỉ lệ size gốc, 3 dòng sau là nhập vào để chia nhỏ tỉ lệ size gốc  và sẽ có tổng ở dưới cùng cột đó <br > cho phép chỉnh sửa tên size |
 | 2.1 | XS| Ratio size XS | number |  | I | placeholder = 0 |
 | 2.2 | S | Ratio size S | number |  | I | placeholder =  0 |
 | 2.3 | M | Ratio size M | number |  | I |  placeholder =  0 |
@@ -104,7 +108,7 @@ Các tiêu đề trang/sheet, tiêu đề kết quả và tên cột trên giao 
 2. Khi bất cứ input nào thay đổi, bắt đầu tính toán dựa theo công thưc sau(tổng số cái và Tổng số cái × số lớp không tính giá trị của dòng đầu ti) 
 -`Tổng số cái` = tổng tất cả các size hàng đó
 -`Tổng số cáixsố lớp`=`Tổng số cái` dòng đó nhân với `Số lớp` dòng đó
--`Tổng size XS`= tổng cột size XS trừ cột tỉ lệ gốc, tương tự với tất cả các size còn lại
+-`Tổng size XS`= tổng các giá trị size XS từng dòng nhân với số lớp của dòng đó, rồi trừ giá trị XS của dòng tỉ lệ gốc; áp dụng tương tự với tất cả các size còn lại
 
 #### Sheet3 Roundup stripe 
 
@@ -118,7 +122,7 @@ Các tiêu đề trang/sheet, tiêu đề kết quả và tên cột trên giao 
 | 2.1 | yard | Độ dài đơn vị yard | number |  | I |  placeholder =  0 |
 | 2.2 | inch | Độ dài đơn vị inch | number |  | I |  placeholder =  0 |
 | 2.3 | P32 | Phần hệ 32 | number |  | I |  placeholder =  0 |
-| 2.4 | Repeat| Độ dài 1 repeat đơn vị inch| number |  | I |  placeholder =  0 hoặc hoặc bằng repeat nhập trước đó và nhập 1 lần duy nhất áp dụng cho toàn bộ tính toán|
+| 2.4 | Repeat| Độ dài 1 repeat đơn vị inch| number |  | I | placeholder = 0; các dòng bên dưới tự động kế thừa giá trị repeat của dòng ngay phía trên|
 | 3.  Vùng tính toán tổng |  |  |  |  |  | Kết quả tính tổng của vùng 3 |
 | 3.1 | Total by inch| Tổng Độ dài đơn vị inch | number |  | O |  placeholder =  0 |
 | 3.2 | Total of repeat | tổng repeat dự theo tổng độ dài đơn vị inch | number |  | O |  placeholder =  0 |
@@ -133,4 +137,3 @@ Các tiêu đề trang/sheet, tiêu đề kết quả và tên cột trên giao 
 - `Total of repeat`=roundup(`Total by inch`/`Repeat`)
 - `Roundup by inch`=`Total by inch`*`Total of repeat`
 - `Roundup plus`= `Roundup by inch`+`Repeat`
-
