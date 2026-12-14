@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Calculate average marker usage per set, split size ratios, and round up stripe lengths.">
+    <title>Average per set | Sunny CAD</title>
+    <link rel="stylesheet" href="./wwwroot/css/average-per-set.css">
+</head>
+<body>
+    <header class="app-header">
+        <a class="brand" href="average-per-set.html">SUNNY CAD</a>
+    </header>
+    <main class="page-shell">
+        <div class="page-heading">
+            <div>
+            <p class="eyebrow">CONSUMPTION CALCULATOR</p>
+                <h1>Average per set</h1>
+                <p class="description">Calculate marker consumption, split size ratios, and round up stripe lengths in one place. Results are rounded to four decimal places; whole numbers display without decimals.</p>
+            </div>
+            <button type="button" id="reset-calculation" class="button-secondary">Reset all sheets</button>
+        </div>
+
+        <nav class="sheet-tabs" role="tablist" aria-label="Calculation sheets">
+            <button type="button" class="sheet-tab" id="tab-average" role="tab" aria-selected="true" aria-controls="panel-average" tabindex="0" data-sheet="average">Average</button>
+            <button type="button" class="sheet-tab" id="tab-ratio" role="tab" aria-selected="false" aria-controls="panel-ratio" tabindex="-1" data-sheet="ratio">Ratio</button>
+            <button type="button" class="sheet-tab" id="tab-roundup" role="tab" aria-selected="false" aria-controls="panel-roundup" tabindex="-1" data-sheet="roundup">Roundup stripe</button>
+        </nav>
+
+        <section class="sheet-panel" id="panel-average" role="tabpanel" aria-labelledby="tab-average">
+            <section class="surface" aria-labelledby="average-heading">
+                <div class="section-toolbar">
+                    <h2 id="average-heading">Marker Information</h2>
+                    <div class="row-control">
+                <label for="number-of-unit">Number of rows</label>
+                        <input type="number" id="number-of-unit" min="1" max="1000" step="1" value="8" required aria-describedby="average-row-hint">
+                    </div>
+                </div>
+                <p id="average-row-hint" class="table-hint">8 rows by default. Enter between 1 and 1,000 marker rows.</p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Average per set table">
+                    <table>
+                        <caption class="visually-hidden">Enter marker details to calculate results automatically.</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">No.</th>
+                                <th scope="col">Yard</th>
+                                <th scope="col">Inch</th>
+                                <th scope="col">P32</th>
+                                <th scope="col">Ratio (set)</th>
+                                <th scope="col">Number of Layers</th>
+                                <th scope="col" class="calculated">Marker Length <span class="unit">yard</span></th>
+                                <th scope="col" class="calculated">Marker Length per Set <span class="unit">yard/set</span></th>
+                                <th scope="col" class="calculated">Marker Length × Layers <span class="unit">yard</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="marker-rows"></tbody>
+                    </table>
+                </div>
+                <p class="table-hint">Blank fields are treated as 0; blank Number of Layers fields are treated as 1. P32 represents thirty-seconds of an inch. Results are rounded to four decimal places.</p>
+            </section>
+            <section class="summary-grid" aria-label="Average results" aria-live="polite" aria-atomic="true">
+                <div class="summary-card"><h2>Total (Sets)</h2><output id="total-set">0</output><p>Total ratio × number of layers</p></div>
+                <div class="summary-card"><h2>Total (Yards)</h2><output id="total-yard">0</output><p>Total marker length × layers</p></div>
+                <div class="summary-card summary-primary"><h2>Average per set</h2><output id="average-per-set">0</output><p>Yards per set · Total yards / Total sets</p></div>
+            </section>
+            <details class="formula-panel"><summary>Calculation Formula</summary><p>Marker Length = yard + (inch + P32 / 32) / 36</p><p>Marker Length per Set = Marker Length / Ratio (set)</p><p>Marker Length × Layers = Marker Length × Number of Layers</p></details>
+        </section>
+
+        <section class="sheet-panel" id="panel-ratio" role="tabpanel" aria-labelledby="tab-ratio" hidden>
+            <section class="surface" aria-labelledby="ratio-heading">
+                <div class="section-toolbar">
+                    <div><h2 id="ratio-heading">Size Ratio Split</h2><p class="section-description">The first row is the base ratio; the following rows split it.</p></div>
+                    <div class="row-control"><label for="ratio-row-count">Number of rows</label><input type="number" id="ratio-row-count" min="2" max="100" step="1" value="4"></div>
+                </div>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Size ratio split table">
+                    <table class="ratio-table">
+                        <caption class="visually-hidden">Enter size ratios by row and specify the number of layers.</caption>
+                        <thead id="ratio-head"></thead>
+                        <tbody id="ratio-rows"></tbody>
+                        <tfoot id="ratio-foot"></tfoot>
+                    </table>
+                </div>
+                <p class="table-hint">Blank size fields are treated as 0; blank Layers fields are treated as 1. The totals row sums the split rows and excludes the base ratio. Row names can be edited.</p>
+            </section>
+            <section class="summary-grid ratio-summary" aria-label="Ratio totals" aria-live="polite" aria-atomic="true">
+                <div class="summary-card"><h2>Total Split Pieces</h2><output id="ratio-total-pieces">0</output><p>Total pieces in split rows, excluding the base ratio</p></div>
+                <div class="summary-card summary-primary"><h2>Total Split Pieces × Layers</h2><output id="ratio-layered-pieces">0</output><p>Total split pieces multiplied by their layer counts</p></div>
+            </section>
+        </section>
+
+        <section class="sheet-panel" id="panel-roundup" role="tabpanel" aria-labelledby="tab-roundup" hidden>
+            <section class="surface" aria-labelledby="roundup-heading">
+                <div class="section-toolbar">
+                    <div><h2 id="roundup-heading">Roundup stripe</h2><p class="section-description">Round the total length up to the entered repeat interval.</p></div>
+                    <div class="row-control"><label for="roundup-row-count">Number of rows</label><input type="number" id="roundup-row-count" min="1" max="1000" step="1" value="8"></div>
+                </div>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Roundup stripe table">
+                    <table>
+                        <caption class="visually-hidden">Enter yards, inches, P32, and repeat length to calculate the roundup.</caption>
+                        <thead><tr><th scope="col">No.</th><th scope="col">Yard</th><th scope="col">Inch</th><th scope="col">P32</th><th scope="col">Repeat <span class="unit">inch</span></th><th scope="col" class="calculated">Total by inch</th><th scope="col" class="calculated">Total of repeat</th><th scope="col" class="calculated">Roundup by inch</th><th scope="col" class="calculated">Roundup plus</th></tr></thead>
+                        <tbody id="roundup-rows"></tbody>
+                        <tfoot id="roundup-foot"></tfoot>
+                    </table>
+                </div>
+                <p class="table-hint">Blank fields are treated as 0. Enter the repeat once to apply it to every row. Lengths are converted to inches; results are rounded to four decimal places.</p>
+            </section>
+            <section class="summary-grid roundup-summary" aria-label="Roundup totals" aria-live="polite" aria-atomic="true">
+                <div class="summary-card"><h2>Total by inch</h2><output id="roundup-total-inch">0</output><p>Total unrounded length</p></div>
+                <div class="summary-card"><h2>Total of repeat</h2><output id="roundup-total-repeat">0</output><p>Total repeats required</p></div>
+                <div class="summary-card"><h2>Roundup by inch</h2><output id="roundup-total-rounded">0</output><p>Total length after rounding up</p></div>
+                <div class="summary-card summary-primary"><h2>Roundup plus</h2><output id="roundup-total-plus">0</output><p>Rounded length plus one repeat per row</p></div>
+            </section>
+        </section>
+        <p id="calculation-status" role="status" aria-live="polite"></p>
+        <noscript><p>Enable JavaScript to use this calculator.</p></noscript>
+    </main>
+    <script src="./wwwroot/js/average-per-set.js" defer></script>
+</body>
+</html>
