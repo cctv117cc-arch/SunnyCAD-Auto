@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f2f5f7">
+    <meta name="description" content="Bộ công cụ tính toán trực tuyến gọn, rõ ràng và miễn phí.">
+    <title>Sunny Tools — Công cụ tính toán trực tuyến</title>
+    <link rel="stylesheet" href="wwwroot/css/common.css">
+    <link rel="stylesheet" href="wwwroot/css/home/style.css">
+    <script src="wwwroot/js/common.js" defer></script>
+    <script src="wwwroot/js/home/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="index.html" aria-label="Sunny Tools — Trang chủ">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 25 24 7M8 8h16v16M5 16h7M20 27h7"/></svg></span>
+          <span>sunny<span class="brand-light">tools</span></span>
+        </a>
+        <nav class="primary-nav" id="primary-nav" aria-label="Điều hướng chính">
+          <a href="#tools">Công cụ</a>
+          <a href="#about">Giới thiệu</a>
+        </nav>
+        <div class="header-actions">
+          <button class="icon-button theme-toggle" type="button" aria-label="Chuyển sang giao diện tối" title="Đổi giao diện">
+            <svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+            <svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.3A8.7 8.7 0 0 1 8.7 3.6 8.8 8.8 0 1 0 20.4 15.3Z"/></svg>
+          </button>
+          <button class="icon-button menu-toggle" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="primary-nav">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="hero-kicker"><span class="status-dot" aria-hidden="true"></span> Một nơi cho những phép tính thường ngày</p>
+          <h1 id="hero-title">Tính nhanh.<br><span>Rõ từng bước.</span></h1>
+          <p class="hero-description">Những công cụ nhỏ, hữu ích cho công việc và cuộc sống — luôn miễn phí, ngay trên trình duyệt.</p>
+        </div>
+        <div class="hero-drawing" aria-hidden="true">
+          <div class="drawing-orbit orbit-one"></div><div class="drawing-orbit orbit-two"></div>
+          <div class="drawing-core"><span>∑</span></div>
+          <span class="drawing-label label-top">f(x) = ?</span><span class="drawing-label label-bottom">a² + b² = c²</span>
+          <span class="drawing-cross cross-one">＋</span><span class="drawing-cross cross-two">＋</span>
+        </div>
+      </section>
+
+      <section class="tools-section" id="tools" aria-labelledby="tools-title">
+        <div class="section-heading">
+          <div><p class="section-kicker">Thư viện</p><h2 id="tools-title">Tìm công cụ phù hợp</h2></div>
+          <span class="tool-count" id="tool-count">0 công cụ</span>
+        </div>
+        <div class="catalog-controls">
+          <label class="search-box" for="tool-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+            <input id="tool-search" name="tool-search" type="search" autocomplete="off" placeholder="Tìm theo tên hoặc mô tả…" aria-controls="tool-grid">
+            <kbd>/</kbd>
+          </label>
+          <div class="category-list" role="group" aria-label="Lọc theo danh mục" id="category-list"></div>
+        </div>
+        <div class="tool-grid" id="tool-grid" aria-live="polite"></div>
+        <div class="empty-state" id="empty-state">
+          <span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M9 13h30v25H9zM16 8h16M17 21h14M17 27h8M17 33h14"/></svg></span>
+          <h3>Thư viện đang được chuẩn bị</h3>
+          <p>Các công cụ mới sẽ xuất hiện tại đây. Hãy quay lại sớm nhé.</p>
+        </div>
+      </section>
+
+      <section class="about-strip" id="about" aria-label="Về Sunny Tools">
+        <span class="about-mark" aria-hidden="true">✳</span>
+        <p>Công cụ thiết thực, giao diện sáng rõ — để bạn tập trung vào điều cần tính.</p>
+        <span class="about-rule" aria-hidden="true"></span>
+        <span class="about-note">Miễn phí · Không cần tài khoản</span>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="footer-brand" href="index.html">sunny<span>tools</span></a>
+      <p>© <span id="current-year">2026</span> Sunny Tools. Dùng tốt mỗi ngày.</p>
+      <p class="footer-disclaimer">Kết quả mang tính tham khảo.</p>
+    </footer>
+  </body>
+</html>

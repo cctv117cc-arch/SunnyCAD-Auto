@@ -1,6 +1,6 @@
 {
-  "name": "sun-calculator",
-  "compatibility_date": "2026-12-14",
+  "name": "sunny-cad",
+  "compatibility_date": "2026-12-18",
   "assets": {
     "directory": "./deployment"
   }

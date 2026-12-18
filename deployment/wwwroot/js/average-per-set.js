@@ -3,12 +3,30 @@
 const DEFAULT_ROW_COUNT = 8;
 const MAX_ROW_COUNT = 1000;
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'];
+const sizeLabels = [...SIZES];
 const markerRows = document.getElementById('marker-rows');
 const rowCountInput = document.getElementById('number-of-unit');
 const calculationStatus = document.getElementById('calculation-status');
 const savedMarkerRows = [];
 const savedRatioRows = [];
 const savedRoundupRows = [];
+const markerExamples = [
+    { yard: '5', inch: '4', p32: '6', ratio: '5', layer: '4' },
+    { yard: '4', inch: '5', p32: '0', ratio: '4', layer: '1' },
+    ...Array.from({ length: DEFAULT_ROW_COUNT - 2 }, () => ({ yard: '0', inch: '0', p32: '0', ratio: '0', layer: '1' }))
+];
+const ratioExamples = [
+    { XS: '1', S: '2', M: '3', L: '3', XL: '2', XXL: '1', '3XL': '0', '4XL': '0', layer: '1' },
+    { XS: '0', S: '0', M: '1', L: '1', XL: '0', XXL: '0', '3XL': '0', '4XL': '0', layer: '3' },
+    { XS: '0', S: '1', M: '0', L: '0', XL: '1', XXL: '0', '3XL': '0', '4XL': '0', layer: '2' },
+    { XS: '1', S: '0', M: '0', L: '0', XL: '0', XXL: '1', '3XL': '0', '4XL': '0', layer: '1' }
+];
+const roundupExamples = [
+    { yard: '0', inch: '26', p32: '0', repeat: '2' },
+    { yard: '0', inch: '35', p32: '0', repeat: '2' },
+    { yard: '0', inch: '28', p32: '0', repeat: '2' },
+    ...Array.from({ length: DEFAULT_ROW_COUNT - 3 }, () => ({ yard: '0', inch: '0', p32: '0', repeat: '2' }))
+];
 let activeSheet = 'average';
 
 /** Round numeric results to the four decimal places specified by the design. */
@@ -162,10 +180,26 @@ function resizeMarkerRows() {
     refreshAverage();
 }
 
-/** Build the ratio table header using the eight documented sizes. */
+/** Build the ratio table header with editable labels for the eight size columns. */
 function renderRatioHeader() {
     const row = document.createElement('tr');
-    ['Row Name', ...SIZES, 'Layers', 'Total Pieces', 'Total Pieces × Layers'].forEach((label) => {
+    const rowHeading = document.createElement('th');
+    rowHeading.scope = 'col';
+    rowHeading.textContent = 'Row';
+    row.append(rowHeading);
+    sizeLabels.forEach((label, index) => {
+        const cell = document.createElement('th');
+        cell.scope = 'col';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.maxLength = 12;
+        input.value = label;
+        input.dataset.sizeIndex = index;
+        input.setAttribute('aria-label', `Size name ${index + 1}`);
+        cell.append(input);
+        row.append(cell);
+    });
+    ['Layers', 'Total Pieces', 'Total Pieces × Layers'].forEach((label) => {
         const cell = document.createElement('th');
         cell.scope = 'col';
         cell.textContent = label;
@@ -174,21 +208,29 @@ function renderRatioHeader() {
     document.getElementById('ratio-head').replaceChildren(row);
 }
 
+/** Save an edited size heading and keep each input's accessible label in sync. */
+function updateSizeLabel(event) {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.dataset.sizeIndex === undefined) {
+        return;
+    }
+    const index = Number(input.dataset.sizeIndex);
+    sizeLabels[index] = input.value.trim() || SIZES[index];
+    document.querySelectorAll(`#ratio-rows [data-field="${SIZES[index]}"]`).forEach((sizeInput, rowIndex) => {
+        sizeInput.setAttribute('aria-label', `${sizeLabels[index]}, row ${rowIndex + 1}`);
+    });
+}
+
 /** Build one editable ratio row, including size inputs and output columns. */
 function createRatioRow(index) {
     const row = document.createElement('tr');
     const saved = savedRatioRows[index] ?? {};
-    const nameCell = document.createElement('td');
-    const nameInput = document.createElement('input');
-    nameInput.type = 'text';
-    nameInput.maxLength = 40;
-    nameInput.value = saved.name ?? (index === 0 ? 'Base Ratio' : `Split ${index}`);
-    nameInput.dataset.field = 'name';
-    nameInput.setAttribute('aria-label', `Row name, row ${index + 1}`);
-    nameCell.append(nameInput);
-    row.append(nameCell);
-    SIZES.forEach((size) => {
-        const input = createNumberInput({ id: `ratio-${index + 1}-${size.toLowerCase()}`, label: `${size}, row ${index + 1}`, value: saved[size] ?? '', min: 0, step: '1', field: size, placeholder: '0' });
+    const rowHeading = document.createElement('th');
+    rowHeading.scope = 'row';
+    rowHeading.textContent = index === 0 ? 'Base Ratio' : `Split ${index}`;
+    row.append(rowHeading);
+    SIZES.forEach((size, sizeIndex) => {
+        const input = createNumberInput({ id: `ratio-${index + 1}-${size.toLowerCase()}`, label: `${sizeLabels[sizeIndex]}, row ${index + 1}`, value: saved[size] ?? '', min: 0, step: '1', field: size, placeholder: '0' });
         row.append(createInputCell(input));
     });
     const layer = createNumberInput({ id: `ratio-layer-${index + 1}`, label: `Layers, row ${index + 1}`, value: saved.layer ?? '', min: 1, step: '1', field: 'layer', placeholder: '1' });
@@ -202,35 +244,27 @@ function createRatioRow(index) {
 function refreshRatio() {
     const rows = Array.from(document.getElementById('ratio-rows').rows);
     const totals = Object.fromEntries(SIZES.map((size) => [size, 0]));
-    let totalPieces = 0;
-    let layeredPieces = 0;
     let hasInvalid = false;
     rows.forEach((row, index) => {
         const saved = {};
         let pieces = 0;
         let valid = true;
+        const layer = readNumberInput(row.querySelector('[data-field="layer"]'));
         row.querySelectorAll('input').forEach((input) => {
-            const isName = input.dataset.field === 'name';
-            const numberValue = isName ? null : readNumberInput(input);
-            const inputValid = isName || isNumberInputValid(input, numberValue);
+            const numberValue = readNumberInput(input);
+            const inputValid = isNumberInputValid(input, numberValue);
             input.setAttribute('aria-invalid', String(!inputValid));
-            saved[input.dataset.field] = isName ? input.value : input.value;
+            saved[input.dataset.field] = input.value;
             valid = valid && inputValid;
-            if (!isName && input.dataset.field !== 'layer') {
-                const value = numberValue;
-                pieces += value;
-                totals[input.dataset.field] += value;
+            if (input.dataset.field !== 'layer') {
+                pieces += numberValue;
+                totals[input.dataset.field] += numberValue * layer;
             }
         });
         savedRatioRows[index] = saved;
-        const layer = readNumberInput(row.querySelector('[data-field="layer"]'));
         const layered = pieces * layer;
         row.querySelector('[data-result="pieces"]').value = valid ? formatInteger(pieces) : '—';
         row.querySelector('[data-result="layered"]').value = valid ? formatInteger(layered) : '—';
-        if (index > 0) {
-            totalPieces += pieces;
-            layeredPieces += layered;
-        }
         hasInvalid = hasInvalid || !valid;
     });
     const baseValues = rows[0] ? Object.fromEntries(SIZES.map((size) => [size, readNumberInput(rows[0].querySelector(`[data-field="${size}"]`))])) : {};
@@ -249,8 +283,6 @@ function refreshRatio() {
     });
     foot.append(document.createElement('td'), document.createElement('td'), document.createElement('td'));
     document.getElementById('ratio-foot').replaceChildren(foot);
-    document.getElementById('ratio-total-pieces').value = hasInvalid ? '—' : formatInteger(totalPieces);
-    document.getElementById('ratio-layered-pieces').value = hasInvalid ? '—' : formatInteger(layeredPieces);
     if (activeSheet === 'ratio') {
         calculationStatus.textContent = hasInvalid ? 'Enter whole, non-negative size ratios and a whole number of layers of at least 1.' : 'Split totals are calculated excluding the base ratio.';
     }
@@ -283,7 +315,7 @@ function createRoundupRow(index) {
         { key: 'yard', label: 'Yard', value: 0, step: 'any' },
         { key: 'inch', label: 'Inch', value: 0, step: 'any' },
         { key: 'p32', label: 'P32', value: 0, step: 'any' },
-        { key: 'repeat', label: 'Repeat inch', value: savedRoundupRows[index - 1]?.repeat ?? 0, step: 'any' }
+        { key: 'repeat', label: 'Repeat inch', value: savedRoundupRows[index - 1]?.repeat ?? '', step: 'any' }
     ].forEach((field) => {
         const input = createNumberInput({ id: `roundup-${field.key}-${index + 1}`, label: `${field.label}, row ${index + 1}`, value: saved[field.key] ?? (field.key === 'repeat' ? field.value : ''), min: 0, step: field.step, field: field.key, placeholder: '0' });
         row.append(createInputCell(input));
@@ -292,10 +324,9 @@ function createRoundupRow(index) {
     return row;
 }
 
-/** Calculate roundup values per row and the four documented column totals. */
+/** Calculate and render roundup values for each row. */
 function refreshRoundup() {
     const rows = Array.from(document.getElementById('roundup-rows').rows);
-    const totals = { totalInch: 0, repeatCount: 0, rounded: 0, plus: 0 };
     let hasInvalid = false;
     rows.forEach((row, index) => {
         const values = {};
@@ -318,14 +349,7 @@ function refreshRoundup() {
             output.value = formatResult(valid ? result[output.dataset.result] : null);
         });
         hasInvalid = hasInvalid || !valid || repeatCount === null;
-        Object.keys(totals).forEach((key) => {
-            totals[key] += result[key] ?? 0;
-        });
     });
-    document.getElementById('roundup-total-inch').value = formatResult(hasInvalid ? null : totals.totalInch);
-    document.getElementById('roundup-total-repeat').value = formatResult(hasInvalid ? null : totals.repeatCount);
-    document.getElementById('roundup-total-rounded').value = formatResult(hasInvalid ? null : totals.rounded);
-    document.getElementById('roundup-total-plus').value = formatResult(hasInvalid ? null : totals.plus);
     if (activeSheet === 'roundup') {
         calculationStatus.textContent = hasInvalid ? 'Enter a repeat greater than 0 for rows with a length. Values must be non-negative.' : 'Roundup results update automatically as you enter data.';
     }
@@ -342,7 +366,19 @@ function resizeRoundupRows() {
         return;
     }
     const body = document.getElementById('roundup-rows');
-    body.replaceChildren(...Array.from({ length: count }, (_, index) => createRoundupRow(index)));
+    const previousRows = savedRoundupRows.slice();
+    savedRoundupRows.length = count;
+    const rows = Array.from({ length: count }, (_, index) => {
+        savedRoundupRows[index] = previousRows[index] ?? {};
+        const row = createRoundupRow(index);
+        const rowValues = {};
+        row.querySelectorAll('input').forEach((input) => {
+            rowValues[input.dataset.field] = input.value;
+        });
+        savedRoundupRows[index] = rowValues;
+        return row;
+    });
+    body.replaceChildren(...rows);
     refreshRoundup();
 }
 
@@ -359,18 +395,26 @@ function moveToNextRowInput(event) {
     event.preventDefault();
     const inputs = Array.from(row.querySelectorAll('input'));
     const currentIndex = inputs.indexOf(event.target);
-    const nextInput = inputs[currentIndex + 1] ?? row.nextElementSibling?.querySelector('input');
+    const nextInput = inputs[currentIndex + 1] ?? (row.parentElement?.tagName === 'THEAD'
+        ? row.closest('table')?.tBodies[0]?.rows[0]?.querySelector('input')
+        : row.nextElementSibling?.querySelector('input'));
     nextInput?.focus();
 }
 
-/** Apply a repeat edit to every roundup row, as the repeat is shared by the sheet. */
+/** Propagate a repeat edit to all rows below the edited row. */
 function syncRoundupRepeat(event) {
     if (!(event.target instanceof HTMLInputElement) || event.target.dataset.field !== 'repeat') {
         return;
     }
-    document.querySelectorAll('#roundup-rows [data-field="repeat"]').forEach((input) => {
-        input.value = event.target.value;
-    });
+    const row = event.target.closest('tr');
+    let nextRow = row?.nextElementSibling;
+    while (nextRow) {
+        const repeatInput = nextRow.querySelector('[data-field="repeat"]');
+        if (repeatInput) {
+            repeatInput.value = event.target.value;
+        }
+        nextRow = nextRow.nextElementSibling;
+    }
 }
 
 /** Switch the visible calculator sheet and update accessible tab state. */
@@ -394,21 +438,19 @@ function selectSheet(sheetName, focusTab = false) {
     }
 }
 
-/** Reset only the active sheet to its documented defaults. */
-function resetActiveSheet() {
-    if (activeSheet === 'average') {
-        savedMarkerRows.length = 0;
-        rowCountInput.value = DEFAULT_ROW_COUNT;
-        resizeMarkerRows();
-    } else if (activeSheet === 'ratio') {
-        savedRatioRows.length = 0;
-        document.getElementById('ratio-row-count').value = 4;
-        resizeRatioRows();
-    } else {
-        savedRoundupRows.length = 0;
-        document.getElementById('roundup-row-count').value = DEFAULT_ROW_COUNT;
-        resizeRoundupRows();
-    }
+/** Clear all entered values while keeping the current row counts and size names. */
+function resetAllSheets() {
+    savedMarkerRows.length = 0;
+    savedRatioRows.length = 0;
+    savedRoundupRows.length = 0;
+    rowCountInput.value = DEFAULT_ROW_COUNT;
+    document.getElementById('ratio-row-count').value = 4;
+    document.getElementById('roundup-row-count').value = DEFAULT_ROW_COUNT;
+    sizeLabels.splice(0, sizeLabels.length, ...SIZES);
+    renderRatioHeader();
+    resizeMarkerRows();
+    resizeRatioRows();
+    resizeRoundupRows();
 }
 
 markerRows.addEventListener('input', refreshAverage);
@@ -416,9 +458,11 @@ markerRows.addEventListener('blur', normalizeInputDisplay, true);
 markerRows.addEventListener('keydown', moveToNextRowInput);
 rowCountInput.addEventListener('input', resizeMarkerRows);
 document.getElementById('ratio-row-count').addEventListener('input', resizeRatioRows);
+document.getElementById('ratio-head').addEventListener('input', updateSizeLabel);
 document.getElementById('ratio-rows').addEventListener('input', refreshRatio);
 document.getElementById('ratio-rows').addEventListener('blur', normalizeInputDisplay, true);
 document.getElementById('ratio-rows').addEventListener('keydown', moveToNextRowInput);
+document.getElementById('ratio-head').addEventListener('keydown', moveToNextRowInput);
 document.getElementById('roundup-row-count').addEventListener('input', resizeRoundupRows);
 document.getElementById('roundup-rows').addEventListener('input', (event) => {
     syncRoundupRepeat(event);
@@ -438,8 +482,11 @@ document.querySelectorAll('.sheet-tab').forEach((tab) => {
         }
     });
 });
-document.getElementById('reset-calculation').addEventListener('click', resetActiveSheet);
+document.getElementById('reset-calculation').addEventListener('click', resetAllSheets);
 renderRatioHeader();
+savedMarkerRows.push(...markerExamples);
+savedRatioRows.push(...ratioExamples);
+savedRoundupRows.push(...roundupExamples);
 resizeMarkerRows();
 resizeRatioRows();
 resizeRoundupRows();
