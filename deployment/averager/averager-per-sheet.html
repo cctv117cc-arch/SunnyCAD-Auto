@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f3f6f7">
+    <meta name="description" content="Calculate marker length per set and split size ratios with Average per sheet.">
+    <title>Average per sheet — sunnytools</title>
+    <link rel="stylesheet" href="../wwwroot/css/common.css">
+    <link rel="stylesheet" href="../wwwroot/css/averager/averager-per-sheet.css">
+    <script src="../wwwroot/js/common.js" defer></script>
+    <script src="../wwwroot/js/averager/averager-per-sheet.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-vi="Bỏ qua điều hướng" data-en="Skip to content">Skip to content</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../index.html" aria-label="sunnytools — Home">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 25 24 7M8 8h16v16M5 16h7M20 27h7"/></svg></span>
+          <span>sunny<span class="brand-light">tools</span></span>
+        </a>
+        <nav class="primary-nav" id="primary-nav" aria-label="Main navigation">
+          <a href="averager-per-sheet.html" aria-current="page">Average</a>
+          <a href="../index.html#about" data-vi="Về chúng tôi" data-en="About us">About us</a>
+        </nav>
+        <div class="header-actions">
+          <button class="icon-button theme-toggle" type="button" aria-label="Switch to dark mode" title="Change theme">
+            <svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+            <svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.3A8.7 8.7 0 0 1 8.7 3.6 8.8 8.8 0 1 0 20.4 15.3Z"/></svg>
+          </button>
+          <button class="icon-button menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primary-nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="calculator-main" id="main">
+      <div class="page-heading">
+        <div><p class="page-kicker" data-vi="AVERAGER · SƠ ĐỒ CẮT" data-en="AVERAGER · MARKER">AVERAGER · MARKER</p><h1 data-vi="Average per sheet" data-en="Average per sheet">Average per sheet</h1></div>
+        <button class="reset-button" id="reset-sample" type="button" data-vi="Xóa dữ liệu" data-en="Reset sample">Reset sample</button>
+      </div>
+
+      <nav class="sheet-tabs" role="tablist" aria-label="Calculation sheets">
+        <button class="sheet-tab" id="average-tab" type="button" role="tab" aria-selected="true" aria-controls="average-panel" tabindex="0">Average</button>
+        <button class="sheet-tab" id="ratio-tab" type="button" role="tab" aria-selected="false" aria-controls="ratio-panel" tabindex="-1">Ratio</button>
+        <button class="sheet-tab" id="roundup-tab" type="button" role="tab" aria-selected="false" aria-controls="roundup-panel" tabindex="-1">Roundup stripe</button>
+      </nav>
+
+      <section class="sheet-panel" id="average-panel" role="tabpanel" aria-labelledby="average-tab">
+        <section class="table-card" aria-labelledby="average-heading">
+          <div class="card-heading"><h2 id="average-heading" data-vi="Thông tin marker" data-en="Marker information">Marker information</h2><div class="row-actions"><button type="button" class="small-button" id="add-average-btn"><span aria-hidden="true">＋</span> <span data-vi="Thêm dòng" data-en="Add row">Add row</span></button><button type="button" class="small-button" id="remove-average-btn"><span aria-hidden="true">−</span> <span data-vi="Xóa dòng" data-en="Remove row">Remove row</span></button></div></div>
+          <div class="table-scroll average-scroll" tabindex="0" role="region" aria-label="Average per sheet table">
+            <table class="average-table">
+              <caption class="visually-hidden">Marker dimensions, set ratio, layer count, and calculated marker lengths.</caption>
+              <thead><tr><th scope="col">#</th><th scope="col">Yard</th><th scope="col">Inch</th><th scope="col">P32</th><th scope="col">Ratio <span class="unit">set</span></th><th scope="col">Number of Layers</th><th scope="col" class="calculated">Marker Length <span class="unit">yard</span></th><th scope="col" class="calculated">Marker Length per Set <span class="unit">yard/set</span></th><th scope="col" class="calculated">Marker Length × Layers <span class="unit">yard</span></th></tr></thead>
+              <tbody id="average-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="totals-grid" aria-label="Average totals" aria-live="polite" aria-atomic="true">
+          <article class="total-card"><h2>Total (Sets)</h2><output id="total-set">0</output><p>Total ratio × number of layers</p></article>
+          <article class="total-card"><h2>Total (Yards)</h2><output id="total-yard">0</output><p>Total marker length × layers</p></article>
+          <article class="total-card total-featured"><h2>Average per set</h2><output id="total-average">0</output><p>Yards per set · Total yards / Total sets</p></article>
+        </section>
+        <section class="formula-details" aria-label="Calculation formulas"><p>Marker Length = Yard + (Inch + P32 ÷ 32) ÷ 36</p><p>Marker Length per Set = Marker Length ÷ Ratio (set)</p><p>Marker Length × Layers = Marker Length × Number of Layers</p></section>
+      </section>
+
+      <section class="sheet-panel" id="ratio-panel" role="tabpanel" aria-labelledby="ratio-tab" hidden>
+        <section class="table-card" aria-labelledby="ratio-heading">
+          <div class="card-heading"><h2 id="ratio-heading">Size ratio split</h2><div class="row-actions"><button type="button" class="small-button" id="add-ratio-btn"><span aria-hidden="true">＋</span> Add row</button><button type="button" class="small-button" id="remove-ratio-btn"><span aria-hidden="true">−</span> Remove row</button></div></div>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Size ratio split table"><table class="ratio-table"><caption class="visually-hidden">Editable size ratio rows and split totals.</caption><thead id="ratio-head"></thead><tbody id="ratio-rows"></tbody><tfoot id="ratio-foot"></tfoot></table></div>
+        </section>
+      </section>
+
+      <section class="sheet-panel" id="roundup-panel" role="tabpanel" aria-labelledby="roundup-tab" hidden>
+        <section class="roundup-placeholder"><h2>Roundup stripe</h2></section>
+      </section>
+      <p class="calculation-status" id="calculation-status" role="status" aria-live="polite"></p>
+    </main>
+
+    <footer class="site-footer" id="about"><button class="language-toggle" type="button" aria-label="Switch language to English" title="Switch language">VI <span aria-hidden="true">/</span> EN</button><a class="footer-brand" href="../index.html">sunnytools</a><p>© <span id="current-year">2026</span> sunnytools</p></footer>
+  </body>
+</html>

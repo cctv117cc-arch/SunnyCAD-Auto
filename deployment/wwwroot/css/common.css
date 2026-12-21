@@ -65,11 +65,14 @@ svg { display: block; }
 .icon-button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .moon-icon, :root[data-theme='dark'] .sun-icon { display: none; }
 :root[data-theme='dark'] .moon-icon { display: block; }
+:root[data-theme='dark'] .brand-mark { color: #11202b; }
 .menu-toggle { display: none; }
-.site-footer { width: min(1120px, calc(100% - 48px)); min-height: 76px; margin: auto; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 28px; color: var(--muted); font-size: 12px; }
-.site-footer p { margin: 0; }
-.footer-brand { color: var(--ink); font: 800 16px Manrope, sans-serif; letter-spacing: -.5px; text-decoration: none; }
-.footer-disclaimer { margin-left: auto !important; }
+.site-footer { width: min(1120px, calc(100% - 48px)); min-height: 76px; margin: auto; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; color: var(--muted); font-size: 12px; }
+.site-footer p { margin: 0; text-align: right; }
+.footer-brand { justify-self: center; color: var(--ink); font: 800 16px Manrope, sans-serif; letter-spacing: -.5px; text-decoration: none; }
+.language-toggle { justify-self: start; padding: 7px 0; border: 0; background: transparent; color: var(--muted); font: 600 12px 'DM Sans', sans-serif; cursor: pointer; }
+.language-toggle span { padding: 0 5px; color: var(--line); }
+.language-toggle:hover { color: var(--accent); }
 
 @media (max-width: 680px) {
   .header-inner, .site-footer { width: min(100% - 32px, 1120px); }
@@ -79,9 +82,9 @@ svg { display: block; }
   .primary-nav { position: absolute; top: 63px; right: 16px; left: 16px; display: none; flex-direction: column; gap: 0; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-raised); box-shadow: var(--shadow); }
   .primary-nav.is-open { display: flex; }
   .primary-nav a { padding: 12px; }
-  .site-footer { flex-wrap: wrap; gap: 8px 20px; padding: 18px 0; }
-  .site-footer p { flex-basis: calc(100% - 105px); }
-  .footer-disclaimer { margin-left: 0 !important; }
+  .site-footer { min-height: 68px; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  .site-footer p { font-size: 10px; }
+  .footer-brand { font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

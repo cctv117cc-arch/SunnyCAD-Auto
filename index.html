@@ -3,25 +3,25 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f2f5f7">
-    <meta name="description" content="Bộ công cụ tính toán trực tuyến gọn, rõ ràng và miễn phí.">
-    <title>Sunny Tools — Công cụ tính toán trực tuyến</title>
+    <meta name="theme-color" content="#f3f6f7">
+    <meta name="description" content="Sunnytools — công cụ tính toán gọn gàng cho công việc mỗi ngày.">
+    <title>sunnytools — Tính toán là đơn giản</title>
     <link rel="stylesheet" href="wwwroot/css/common.css">
     <link rel="stylesheet" href="wwwroot/css/home/style.css">
     <script src="wwwroot/js/common.js" defer></script>
     <script src="wwwroot/js/home/app.js" defer></script>
   </head>
   <body>
-    <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+    <a class="skip-link" href="#main" data-vi="Bỏ qua điều hướng" data-en="Skip to content">Bỏ qua điều hướng</a>
     <header class="site-header">
       <div class="header-inner">
-        <a class="brand" href="index.html" aria-label="Sunny Tools — Trang chủ">
+        <a class="brand" href="index.html" aria-label="sunnytools — Trang chủ">
           <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 25 24 7M8 8h16v16M5 16h7M20 27h7"/></svg></span>
           <span>sunny<span class="brand-light">tools</span></span>
         </a>
         <nav class="primary-nav" id="primary-nav" aria-label="Điều hướng chính">
-          <a href="#tools">Công cụ</a>
-          <a href="#about">Giới thiệu</a>
+          <a href="averager/averager-per-sheet.html" data-vi="Average" data-en="Average">Average</a>
+          <a href="#about" data-vi="Về chúng tôi" data-en="About us">Về chúng tôi</a>
         </nav>
         <div class="header-actions">
           <button class="icon-button theme-toggle" type="button" aria-label="Chuyển sang giao diện tối" title="Đổi giao diện">
@@ -35,54 +35,33 @@
       </div>
     </header>
 
-    <main id="main">
+    <main id="main" class="home-main">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="hero-kicker"><span class="status-dot" aria-hidden="true"></span> Một nơi cho những phép tính thường ngày</p>
-          <h1 id="hero-title">Tính nhanh.<br><span>Rõ từng bước.</span></h1>
-          <p class="hero-description">Những công cụ nhỏ, hữu ích cho công việc và cuộc sống — luôn miễn phí, ngay trên trình duyệt.</p>
+          <h1 id="hero-title" data-vi="Tính toán là đơn giản" data-en="Calculations, made simple">Tính toán là đơn giản</h1>
+          <a class="hero-link" href="averager/averager-per-sheet.html"><span data-vi="Mở Average per sheet" data-en="Open Average per sheet">Mở Average per sheet</span><span aria-hidden="true">↗</span></a>
         </div>
-        <div class="hero-drawing" aria-hidden="true">
-          <div class="drawing-orbit orbit-one"></div><div class="drawing-orbit orbit-two"></div>
-          <div class="drawing-core"><span>∑</span></div>
-          <span class="drawing-label label-top">f(x) = ?</span><span class="drawing-label label-bottom">a² + b² = c²</span>
-          <span class="drawing-cross cross-one">＋</span><span class="drawing-cross cross-two">＋</span>
+        <div class="hero-graphic" aria-hidden="true">
+          <div class="graphic-sheet"><div class="graphic-topline"></div><span class="graphic-symbol">∑</span><div class="graphic-equation">Σ length ÷ sets</div><div class="graphic-lines"><i></i><i></i><i></i></div><div class="graphic-result"><small>AVERAGE</small><strong>12.48</strong><span>yd / set</span></div></div>
+          <span class="graphic-cross cross-a">＋</span><span class="graphic-cross cross-b">＋</span>
         </div>
       </section>
 
-      <section class="tools-section" id="tools" aria-labelledby="tools-title">
-        <div class="section-heading">
-          <div><p class="section-kicker">Thư viện</p><h2 id="tools-title">Tìm công cụ phù hợp</h2></div>
-          <span class="tool-count" id="tool-count">0 công cụ</span>
-        </div>
-        <div class="catalog-controls">
-          <label class="search-box" for="tool-search">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
-            <input id="tool-search" name="tool-search" type="search" autocomplete="off" placeholder="Tìm theo tên hoặc mô tả…" aria-controls="tool-grid">
-            <kbd>/</kbd>
-          </label>
-          <div class="category-list" role="group" aria-label="Lọc theo danh mục" id="category-list"></div>
-        </div>
-        <div class="tool-grid" id="tool-grid" aria-live="polite"></div>
-        <div class="empty-state" id="empty-state">
-          <span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M9 13h30v25H9zM16 8h16M17 21h14M17 27h8M17 33h14"/></svg></span>
-          <h3>Thư viện đang được chuẩn bị</h3>
-          <p>Các công cụ mới sẽ xuất hiện tại đây. Hãy quay lại sớm nhé.</p>
-        </div>
+      <section class="tools-section" aria-labelledby="tools-title">
+        <div class="section-heading"><div><p class="section-kicker" data-vi="CÔNG CỤ" data-en="TOOLS">CÔNG CỤ</p><h2 id="tools-title" data-vi="Bắt đầu với Average" data-en="Start with Average">Bắt đầu với Average</h2></div><span class="tool-index" aria-hidden="true">01</span></div>
+        <a class="tool-card" href="averager/averager-per-sheet.html">
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 25 24 7M8 8h16v16M5 16h7M20 27h7"/></svg></span>
+          <span class="tool-card-copy"><strong>Average per sheet</strong><span class="tool-description" data-vi="Tính mức tiêu hao sơ đồ cắt và tỷ lệ phân bổ kích cỡ." data-en="Calculate marker consumption and size allocation ratios.">Tính mức tiêu hao sơ đồ cắt và tỷ lệ phân bổ kích cỡ.</span></span>
+          <span class="tool-open" aria-hidden="true">↗</span>
+        </a>
       </section>
 
-      <section class="about-strip" id="about" aria-label="Về Sunny Tools">
-        <span class="about-mark" aria-hidden="true">✳</span>
-        <p>Công cụ thiết thực, giao diện sáng rõ — để bạn tập trung vào điều cần tính.</p>
-        <span class="about-rule" aria-hidden="true"></span>
-        <span class="about-note">Miễn phí · Không cần tài khoản</span>
-      </section>
     </main>
 
-    <footer class="site-footer">
-      <a class="footer-brand" href="index.html">sunny<span>tools</span></a>
-      <p>© <span id="current-year">2026</span> Sunny Tools. Dùng tốt mỗi ngày.</p>
-      <p class="footer-disclaimer">Kết quả mang tính tham khảo.</p>
+    <footer class="site-footer" id="about">
+      <button class="language-toggle" type="button" aria-label="Switch language to English" title="Switch language">VI <span aria-hidden="true">/</span> EN</button>
+      <a class="footer-brand" href="index.html">sunnytools</a>
+      <p>© <span id="current-year">2026</span> sunnytools</p>
     </footer>
   </body>
 </html>
