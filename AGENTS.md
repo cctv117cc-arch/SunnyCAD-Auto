@@ -21,8 +21,7 @@
 ## Design workflow
 
 1. Before editing the home page, read `DESIGN.md`.
-2. Before editing or creating a screen, read its design file under `Docs/Calculator/` and use its exact `Nhóm màn hình` and `Tên màn hình` values.
-3. When adding a screen, add its navigation card to `index.html` and record the route in `DESIGN.md`.
+2. Before editing or creating a screen, read its design file under `Docs/` and use its exact `Nhóm màn hình` and `Tên màn hình` values.
 
 ## Quality assurance
 
