@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Bộ Rập 2D Áo Thun (T-Shirt) & Nhảy Cỡ Tự Động</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/paper.js/0.17.1/paper-full.min.js" integrity="sha512-9Bru4n53eGI62Ofi3lwp0uQwwsXhrl0u5D1KpiMZBrBAacb3WCmdohjWov/yKCdFCaru51ekQmHBQI3asZywDA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; height: 100vh; background: #1e1e1e; color: #fff; }
+    .sidebar { width: 320px; padding: 20px; background: #252526; border-right: 1px solid #333; overflow-y: auto; }
+    .workspace { flex: 1; display: flex; align-items: center; justify-content: center; background: #2d2d30; }
+    canvas { background: #ffffff; box-shadow: 0 4px 20px rgba(0,0,0,0.6); }
+    h3 { margin-top: 0; color: #4fc3f7; font-size: 16px; border-bottom: 1px solid #444; padding-bottom: 8px; }
+    .control-group { margin-bottom: 15px; }
+    label { display: block; font-size: 13px; margin-bottom: 5px; color: #ccc; }
+    select, input[type="number"], button { width: 100%; padding: 8px; box-sizing: border-box; background: #333; color: #fff; border: 1px solid #555; border-radius: 4px; }
+    button { background: #007acc; border: none; font-weight: bold; cursor: pointer; margin-top: 10px; }
+    button:hover { background: #005f9e; }
+    .info-box { background: #1e1e1e; padding: 12px; border-radius: 4px; font-size: 12.5px; line-height: 1.6; margin-top: 15px; border: 1px solid #3c3c3c; }
+    .ok { color: #81c784; font-weight: bold; }
+    .warn { color: #ffb74d; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <div class="sidebar">
+    <h3>RẬP ÁO THUN (T-SHIRT)</h3>
+    
+    <div class="control-group">
+      <label>Chọn Size nhảy cỡ:</label>
+      <select id="sizeSelect">
+        <option value="S">Size S (Ngực 92cm - Dài 66cm)</option>
+        <option value="M" selected>Size M (Ngực 96cm - Dài 68cm)</option>
+        <option value="L">Size L (Ngực 100cm - Dài 70cm)</option>
+        <option value="XL">Size XL (Ngực 104cm - Dài 72cm)</option>
+        <option value="ALL">Lồng tất cả Size (S -> XL)</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label>Đường may vắt sổ (mm):</label>
+      <input type="number" id="saInput" value="8" min="0" max="20">
+    </div>
+
+    <div class="control-group">
+      <label><input type="checkbox" id="showNotches" checked> Hiển thị Canh sợi & Dấu bấm</label>
+    </div>
+
+    <button id="exportSvgBtn">Xuất Bộ Rập (.SVG)</button>
+    <div class="info-box" id="techSpecs"></div>
+  </div>
+
+  <div class="workspace">
+    <canvas id="cadCanvas" width="950" height="650"></canvas>
+  </div>
+
+  <script>
+    window.onload = function() {
+      if (typeof paper === 'undefined') {
+        alert('Không tìm thấy file paper-full.js!');
+        return;
+      }
+
+      paper.setup('cadCanvas');
+
+      // =====================================================================
+      // 1. BẢNG THÔNG SỐ KỸ THUẬT ÁO THUN (Đơn vị: mm)
+      // =====================================================================
+      const sizeTable = {
+        S:  { chest: 920,  length: 660, shoulder: 420, sleeveLen: 200, bicep: 340, cuff: 300, color: '#2e7d32' },
+        M:  { chest: 960,  length: 680, shoulder: 440, sleeveLen: 210, bicep: 360, cuff: 320, color: '#0277bd' },
+        L:  { chest: 1000, length: 700, shoulder: 460, sleeveLen: 220, bicep: 380, cuff: 340, color: '#ef6c00' },
+        XL: { chest: 1040, length: 720, shoulder: 480, sleeveLen: 230, bicep: 400, cuff: 360, color: '#c62828' }
+      };
+
+      const SCALE = 0.72; // Tỉ lệ hiển thị trên màn hình
+
+      // Hàm vẽ đường may song song (Offset)
+      function drawSeamAllowance(path, offsetDist, color) {
+        const saPath = new paper.Path();
+        saPath.strokeColor = color;
+        saPath.strokeWidth = 1;
+        saPath.dashArray =;
+
+        for (let d = 0; d <= path.length; d += 3) {
+          const pt = path.getPointAt(d);
+          const norm = path.getNormalAt(d);
+          if (pt && norm) saPath.add(pt.add(norm.multiply(offsetDist)));
+        }
+        saPath.closePath();
+      }
+
+      // Hàm vẽ canh sợi & tên chi tiết
+      function drawLabelAndGrain(x, yTop, yBottom, title, sizeCode) {
+        new paper.Path.Line({
+          from: [x, yTop],
+          to: [x, yBottom],
+          strokeColor: '#666',
+          strokeWidth: 1.2
+        });
+        new paper.PointText({
+          point: [x + 8, (yTop + yBottom) / 2],
+          content: title + '\nSIZE: ' + sizeCode,
+          fillColor: '#222',
+          fontSize: 10.5,
+          fontWeight: 'bold'
+        });
+      }
+
+      // =====================================================================
+      // 2. DỰNG CHI TIẾT THÂN ÁO (Dùng chung cho cả Thân Trước & Thân Sau)
+      // =====================================================================
+      function drawBodyPiece(specs, sizeCode, isFront, offsetX, offsetY, saMm, showMarks) {
+        const halfChest = (specs.chest / 4) * SCALE;
+        const halfShoulder = (specs.shoulder / 2) * SCALE;
+        const bodyLen = specs.length * SCALE;
+        
+        // Thông số cổ & nách
+        const neckWidth = (75 + (specs.chest - 960) * 0.05) * SCALE;
+        const neckDrop = (isFront ? 85 : 22) * SCALE; // Cổ trước sâu hơn cổ sau
+        const shoulderSlope = 22 * SCALE;
+        const armholeDepth = (specs.bicep / 2 + 35) * SCALE;
+
+        const pNeckCenter = new paper.Point(offsetX, offsetY + neckDrop);
+        const pNeckSide   = new paper.Point(offsetX + neckWidth, offsetY);
+        const pShoulder   = new paper.Point(offsetX + halfShoulder, offsetY + shoulderSlope);
+        const pUnderarm   = new paper.Point(offsetX + halfChest, offsetY + armholeDepth);
+        const pHemSide    = new paper.Point(offsetX + halfChest, offsetY + bodyLen);
+        const pHemCenter  = new paper.Point(offsetX, offsetY + bodyLen);
+
+        const path = new paper.Path();
+        path.strokeColor = specs.color;
+        path.strokeWidth = 2;
+
+        // Vòng cổ
+        path.add(new paper.Segment(pNeckCenter, null, new paper.Point(neckWidth * 0.55, 0)));
+        path.add(new paper.Segment(pNeckSide, new paper.Point(0, neckDrop * 0.6), null));
+        
+        // Vai con
+        path.add(pShoulder);
+
+        // Vòng nách (Thân trước khoét sâu hơn thân sau một chút)
+        const armCurveDepth = isFront ? 22 : 12;
+        const pArmMid = new paper.Point(
+          offsetX + halfShoulder - armCurveDepth * SCALE,
+          offsetY + armholeDepth * 0.65
+        );
+        path.quadraticCurveTo(pArmMid, pUnderarm);
+
+        // Sườn và gấu áo
+        path.add(pHemSide);
+        path.add(pHemCenter);
+        path.closePath();
+
+        // Tính riêng chiều dài đường vòng nách để đối khớp với tay áo
+        const armholeCurve = new paper.Path();
+        armholeCurve.add(pShoulder);
+        armholeCurve.quadraticCurveTo(pArmMid, pUnderarm);
+        const realArmholeLen = armholeCurve.length / SCALE;
+        armholeCurve.remove();
+
+        if (saMm > 0) drawSeamAllowance(path, saMm * SCALE, specs.color);
+
+        if (showMarks) {
+          // Dấu bấm giữa vòng nách
+          new paper.Path.Line({
+            from: pArmMid,
+            to: pArmMid.add([8, 0]),
+            strokeColor: '#d32f2f',
+            strokeWidth: 2
+          });
+          drawLabelAndGrain(
+            offsetX + 35,
+            offsetY + 110,
+            offsetY + bodyLen - 90,
+            (isFront ? 'THAN TRUOC\n(GAP DOI)' : 'THAN SAU\n(GAP DOI)'),
+            sizeCode
+          );
+        }
+
+        return realArmholeLen;
+      }
+
+      // =====================================================================
+      // 3. DỰNG CHI TIẾT TAY ÁO (Mở nguyên bản - Full Sleeve)
+      // =====================================================================
+      function drawSleevePiece(specs, sizeCode, offsetX, offsetY, saMm, showMarks) {
+        const halfBicep = (specs.bicep / 2) * SCALE;
+        const halfCuff = (specs.cuff / 2) * SCALE;
+        const sleeveLen = specs.sleeveLen * SCALE;
+        const capHeight = (specs.bicep / 3.2) * SCALE; // Chiều cao mang tay
+
+        const pCapTop     = new paper.Point(offsetX, offsetY);
+        const pBicepRight = new paper.Point(offsetX + halfBicep, offsetY + capHeight);
+        const pCuffRight  = new paper.Point(offsetX + halfCuff, offsetY + sleeveLen);
+        const pCuffLeft   = new paper.Point(offsetX - halfCuff, offsetY + sleeveLen);
+        const pBicepLeft  = new paper.Point(offsetX - halfBicep, offsetY + capHeight);
+
+        const path = new paper.Path();
+        path.strokeColor = specs.color;
+        path.strokeWidth = 2;
+
+        // Vẽ đầu tay (mang tay) hình chuông mượt bằng Cubic Bezier
+        path.add(new paper.Segment(pCapTop, new paper.Point(-halfBicep * 0.45, 0), new paper.Point(halfBicep * 0.45, 0)));
+        path.add(new paper.Segment(pBicepRight, new paper.Point(-halfBicep * 0.35, -capHeight * 0.1), null));
+        path.add(pCuffRight);
+        path.add(pCuffLeft);
+        path.add(new paper.Segment(pBicepLeft, null, new paper.Point(halfBicep * 0.35, -capHeight * 0.1)));
+        path.closePath();
+
+        // Tính chu vi toàn bộ mang tay để kiểm tra khớp với (Nách trước + Nách sau)
+        const sleeveCapCurve = new paper.Path();
+        sleeveCapCurve.add(new paper.Segment(pBicepLeft, null, new paper.Point(halfBicep * 0.35, -capHeight * 0.1)));
+        sleeveCapCurve.add(new paper.Segment(pCapTop, new paper.Point(-halfBicep * 0.45, 0), new paper.Point(halfBicep * 0.45, 0)));
+        sleeveCapCurve.add(new paper.Segment(pBicepRight, new paper.Point(-halfBicep * 0.35, -capHeight * 0.1), null));
+        const realSleeveCapLen = sleeveCapCurve.length / SCALE;
+        sleeveCapCurve.remove();
+
+        if (saMm > 0) drawSeamAllowance(path, saMm * SCALE, specs.color);
+
+        if (showMarks) {
+          // Dấu bấm đỉnh tay khớp với đường may vai con
+          new paper.Path.Line({
+            from: pCapTop,
+            to: pCapTop.add([0, 8]),
+            strokeColor: '#d32f2f',
+            strokeWidth: 2
+          });
+          drawLabelAndGrain(
+            offsetX - 30,
+            offsetY + capHeight + 10,
+offsetY + sleeveLen - 20,
+'TAY AO (CAT x2)',
+sizeCode
+);
+}
+return realSleeveCapLen;
+}
+// =====================================================================
+// 4. RENDER TOÀN BỘ BỘ RẬP & ĐỐI KHỚP THÔNG SỐ
+// =====================================================================
+function renderAll() {
+paper.project.activeLayer.removeChildren();
+const selected = document.getElementById('sizeSelect').value;
+const saMm = parseFloat(document.getElementById('saInput').value) || 0;
+const showMarks = document.getElementById('showNotches').checked;
+const infoBox = document.getElementById('techSpecs');
+const sizesToDraw = selected === 'ALL' ? Object.keys(sizeTable) : [selected];
+let frontArmLen = 0, backArmLen = 0, sleeveCapLen = 0;
+sizesToDraw.forEach(code => {
+const specs = sizeTable[code];
+const isSingle = (selected !== 'ALL');
+// 1. Vẽ Thân Trước (Bên trái)
+frontArmLen = drawBodyPiece(specs, code, true, 50, 40, saMm, showMarks && isSingle);
+// 2. Vẽ Thân Sau (Ở giữa)
+backArmLen = drawBodyPiece(specs, code, false, 330, 40, saMm, showMarks && isSingle);
+// 3. Vẽ Tay Áo (Bên phải)
+sleeveCapLen = drawSleevePiece(specs, code, 740, 120, saMm, showMarks && isSingle);
+});
+if (selected === 'ALL') {
+infoBox.innerHTML = 'Chế độ kiểm tra nhảy cỡ (Nesting):
+' +
+'Đang lồng 4 size S, M, L, XL cho cả 3 chi tiết: Thân trước, Thân sau và Tay áo.';
+} else {
+const totalBodyArmhole = Math.round(frontArmLen + backArmLen);
+const totalSleeveCap = Math.round(sleeveCapLen);
+const ease = totalSleeveCap - totalBodyArmhole; // Độ cầm tay áo (Ease)
+infoBox.innerHTML = 'KIỂM TRA KHỚP RẬP (SIZE ' + selected + '):
+' +
+'• Nách thân trước: ' + Math.round(frontArmLen) + ' mm
+' +
+'• Nách thân sau: ' + Math.round(backArmLen) + ' mm
+' +
+'• Tổng vòng nách thân: ' + totalBodyArmhole + ' mm
+' +
+'• Chu vi mang tay: ' + totalSleeveCap + ' mm
+' +
+'• Độ cầm tay (Ease): ' +
+(ease >= 0 ? '+' : '') + ease + ' mm
+' +
+'(Áo thun chuẩn thường có độ cầm tay từ 0mm đến +15mm để dễ tra tay)';
+}
+paper.view.draw();
+}
+document.getElementById('sizeSelect').addEventListener('change', renderAll);
+document.getElementById('saInput').addEventListener('input', renderAll);
+document.getElementById('showNotches').addEventListener('change', renderAll);
+document.getElementById('exportSvgBtn').addEventListener('click', function() {
+const svg = paper.project.exportSVG({ asString: true });
+const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob);
+a.download = 'bo-rap-tshirt-' + document.getElementById('sizeSelect').value + '.svg';
+a.click();
+});
+renderAll();
+};

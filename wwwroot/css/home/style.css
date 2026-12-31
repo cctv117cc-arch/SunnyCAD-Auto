@@ -25,6 +25,7 @@
 .tool-index { padding-bottom: 3px; color: var(--muted); font: 500 12px Manrope, sans-serif; font-variant-numeric: tabular-nums; }
 .tool-card { min-height: 128px; display: flex; align-items: center; gap: 20px; padding: 23px 24px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); text-decoration: none; transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease; }
 .tool-card:hover { transform: translateY(-2px); border-color: var(--accent); background: var(--surface-raised); }
+.tool-card + .tool-card { margin-top: 12px; }
 .tool-icon { width: 52px; height: 52px; flex: 0 0 52px; display: grid; place-items: center; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
 .tool-icon svg { width: 29px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
 .tool-card-copy { min-width: 0; display: grid; gap: 5px; }

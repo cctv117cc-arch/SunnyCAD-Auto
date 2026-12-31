@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="vi">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Thiết kế T-shirt</title>
+        <style>
+            :root {
+                color-scheme: light;
+                font-family: "Segoe UI", Arial, sans-serif;
+                color: #202c30;
+                background: #f3f1eb;
+            }
+            * { box-sizing: border-box; }
+            body { margin: 0; }
+            button, input { font: inherit; }
+            button { cursor: pointer; }
+            button:focus-visible, input:focus-visible { outline: 3px solid #167c75; outline-offset: 3px; }
+            button:disabled { opacity: .45; cursor: default; }
+            header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 16px;
+                padding: 20px clamp(16px, 4vw, 64px);
+                border-bottom: 1px solid #d4d5cd;
+                background: #fbfaf6;
+            }
+            h1 { margin: 0; font-size: clamp(23px, 3vw, 34px); letter-spacing: -1.3px; }
+            h2 { margin: 0 0 14px; font-size: 16px; }
+            .layout {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 310px;
+                gap: 20px;
+                max-width: 1420px;
+                margin: auto;
+                padding: 20px clamp(16px, 4vw, 64px);
+                align-items: start;
+            }
+            .workspace, .panel { border: 1px solid #d4d5cd; border-radius: 12px; overflow: hidden; }
+            .workspace { background: #e4e5de; }
+            .toolbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; background: #fbfaf6; }
+            .stage {
+                position: relative;
+                width: 100%;
+                aspect-ratio: 1;
+                background-color: #e4e5de;
+                background-image: radial-gradient(#aeb6aa 0.7px, transparent 0.7px);
+                background-size: 18px 18px;
+            }
+            canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+            .panel { background: #fbfaf6; }
+            .section { padding: 18px; }
+            .section + .section { border-top: 1px solid #d4d5cd; }
+            .row, .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+            button {
+                border: 1px solid #c7cbc1;
+                background: #fffefa;
+                color: #26343a;
+                border-radius: 7px;
+                padding: 8px 12px;
+            }
+            button[aria-pressed="true"], .primary {
+                background: #225b55;
+                color: white;
+                border-color: #225b55;
+            }
+            .swatch { width: 32px; height: 32px; padding: 0; border: 2px solid #a6aca3; border-radius: 50%; }
+            .swatch[aria-pressed="true"] { outline: 2px solid #225b55; outline-offset: 3px; }
+            label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
+            input[type="text"], input[type="range"] { width: 100%; }
+            input[type="text"] { padding: 9px; border: 1px solid #c7cbc1; border-radius: 6px; background: #fffefa; }
+            input[type="color"] { width: 42px; height: 34px; padding: 2px; border: 1px solid #c7cbc1; border-radius: 5px; background: #fffefa; }
+            .hint, #message { font-size: 12px; color: #52615b; }
+            #message { min-height: 18px; margin: 8px 0 0; }
+            [hidden] { display: none !important; }
+            .pattern-layout {
+                display: grid;
+                grid-template-columns: 280px minmax(0, 1fr);
+                gap: 20px;
+                max-width: 1420px;
+                margin: auto;
+                padding: 20px clamp(16px, 4vw, 64px);
+                align-items: start;
+            }
+            .pattern-layout input[type="number"] {
+                width: 90px;
+                padding: 6px;
+                border: 1px solid #c7cbc1;
+                border-radius: 5px;
+            }
+            .measure-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+            .measure-row label { margin: 0; }
+            .pattern-board { padding: 12px; background: #fbfaf6; }
+            #pattern-svg { width: 100%; display: block; background: #f3f1eb; border-radius: 6px; }
+            .ease-result { padding: 10px; border-radius: 6px; font-size: 13px; }
+            .ease-result[data-state="ok"] { background: #dcefe3; color: #205a35; }
+            .ease-result[data-state="warn"] { background: #ffead2; color: #864209; }
+            @media (max-width: 800px) {
+                .layout, .pattern-layout { grid-template-columns: 1fr; }
+                header { flex-wrap: wrap; }
+            }
+        </style>
+        <script src="wwwroot/paper-full.js" defer></script>
+        <script defer>
+            document.addEventListener('DOMContentLoaded', () => {
+                const message = document.querySelector('#message');
+                if (!window.paper) {
+                    message.textContent = 'Không tải được wwwroot/paper-full.js.';
+                    return;
+                }
+                const scope = new paper.PaperScope();
+                const canvas = document.querySelector('#artboard');
+                scope.setup(canvas);
+                const P = scope;
+                const printArea = new P.Rectangle(292, 260, 176, 250);
+                const designs = { front: null, back: null };
+                const colors = { front: '#e8dfc7', back: '#e8dfc7' };
+                let side = 'front';
+                let mode = 'select';
+                let selected = null;
+                let drag = null;
+                let stroke = null;
+                let guideVisible = false;
+                let artwork;
+                let garment;
+                let guides;
+                const ink = document.querySelector('#ink');
+                const size = document.querySelector('#text-size');
+                const undoStack = [];
+                const redoStack = [];
+
+                /** Create a path from SVG path data. */
+                function makePath(data, fill, strokeColor = null, width = 1) {
+                    return new P.Path({ pathData: data, fillColor: fill, strokeColor, strokeWidth: width });
+                }
+
+                /** Draw the shirt and its seams. */
+                function drawGarment() {
+                    garment = new P.Group();
+                    const body = makePath(
+                        'M 291 105 L 333 91 Q 380 114 427 91 L 469 105 L 560 143 L 642 248 L 559 306 L 516 254 L 516 642 Q 380 660 244 642 L 244 254 L 201 306 L 118 248 L 200 143 Z',
+                        null, '#817e70', 2
+                    );
+                    body.fillColor = {
+                        gradient: { stops: [colors[side], colors[side], '#b0a991'] },
+                        origin: new P.Point(280, 200),
+                        destination: new P.Point(555, 360)
+                    };
+                    garment.addChild(body);
+                    const neck = makePath(
+                        side === 'front'
+                            ? 'M 333 91 Q 380 114 427 91 Q 421 148 380 151 Q 339 148 333 91 Z'
+                            : 'M 333 91 Q 380 114 427 91 Q 420 125 380 126 Q 340 125 333 91 Z',
+                        '#aaa18b', '#807867', 1.5
+                    );
+                    garment.addChild(neck);
+                    [
+                        'M 333 96 Q 343 157 380 159 Q 417 157 427 96',
+                        'M 126 239 L 207 294',
+                        'M 634 239 L 553 294',
+                        'M 245 630 Q 380 647 515 630',
+                        'M 201 146 Q 235 195 244 254',
+                        'M 559 146 Q 525 195 516 254'
+                    ].forEach((data) => {
+                        const seam = makePath(data, null, '#8e8876', 1);
+                        seam.opacity = .65;
+                        garment.addChild(seam);
+                    });
+                }
+
+                /** Add an original sun and mountain print. */
+                function makeEmblem(center) {
+                    const group = new P.Group();
+                    const color = '#244d48';
+                    const sun = new P.Path.Circle({ center: [380, 328], radius: 27, fillColor: '#d77e48' });
+                    group.addChild(sun);
+                    for (let i = 0; i < 16; i += 1) {
+                        const angle = i * Math.PI / 8;
+                        const origin = new P.Point(380, 328);
+                        const direction = new P.Point(Math.cos(angle), Math.sin(angle));
+                        group.addChild(new P.Path.Line({
+                            from: origin.add(direction.multiply(34)),
+                            to: origin.add(direction.multiply(43)),
+                            strokeColor: '#d77e48',
+                            strokeWidth: 2,
+                            strokeCap: 'round'
+                        }));
+                    }
+                    group.addChild(makePath('M 308 384 L 347 343 L 365 362 L 393 337 L 452 384 Z', color));
+                    group.addChild(makePath('M 330 384 L 370 355 L 393 378 L 414 356 L 451 384', null, '#e8dfc7', 2));
+                    group.addChild(new P.PointText({
+                        point: [380, 414], content: 'SUNFIELD', justification: 'center',
+                        fontFamily: 'Arial', fontWeight: 'bold', fontSize: 23, fillColor: color
+                    }));
+                    group.addChild(new P.PointText({
+                        point: [380, 432], content: 'MOUNTAIN CLUB', justification: 'center',
+                        fontFamily: 'Arial', fontSize: 9, fillColor: color
+                    }));
+                    group.position = center;
+                    group.data.editable = true;
+                    return group;
+                }
+
+                /** Draw the optional print boundary and selection. */
+                function drawGuides() {
+                    guides?.remove();
+                    guides = new P.Group();
+                    if (guideVisible) {
+                        guides.addChild(new P.Path.Rectangle({
+                            rectangle: printArea, strokeColor: '#48756c', strokeWidth: 1,
+                            dashArray: [5, 5]
+                        }));
+                    }
+                    if (selected && selected.isInserted()) {
+                        const box = selected.bounds.expand(6);
+                        guides.addChild(new P.Path.Rectangle({
+                            rectangle: box, strokeColor: '#137b72', strokeWidth: 1.5,
+                            dashArray: [4, 3]
+                        }));
+                    }
+                }
+
+                /** Save the current side's artwork and color for undo. */
+                function snapshot() {
+                    return JSON.stringify({
+                        color: colors[side],
+                        art: artwork.exportJSON({ asString: true })
+                    });
+                }
+
+                /** Record an edit. */
+                function record(previous) {
+                    if (previous !== snapshot()) {
+                        undoStack.push({ side, state: previous });
+                        if (undoStack.length > 40) { undoStack.shift(); }
+                        redoStack.length = 0;
+                    }
+                    updateButtons();
+                }
+
+                /** Update undo and selection controls. */
+                function updateButtons() {
+                    document.querySelector('#undo').disabled = !undoStack.length;
+                    document.querySelector('#redo').disabled = !redoStack.length;
+                    document.querySelector('#remove').disabled = !selected;
+                }
+
+                /** Restore a saved side. */
+                function restore(entry) {
+                    side = entry.side;
+                    const state = JSON.parse(entry.state);
+                    colors[side] = state.color;
+                    designs[side] = state.art;
+                    renderSide();
+                }
+
+                /** Switch history direction. */
+                function travel(from, to) {
+                    const entry = from.pop();
+                    if (!entry) { return; }
+                    switchSide(entry.side);
+                    to.push({ side, state: snapshot() });
+                    restore(entry);
+                }
+
+                /** Preserve the current artwork when switching sides. */
+                function switchSide(nextSide) {
+                    if (side === nextSide) { return; }
+                    designs[side] = artwork.exportJSON({ asString: true });
+                    side = nextSide;
+                    renderSide();
+                }
+
+                /** Render the selected side. */
+                function renderSide() {
+                    P.project.activeLayer.removeChildren();
+                    selected = null;
+                    drawGarment();
+                    if (designs[side]) {
+                        artwork = P.project.importJSON(designs[side]);
+                    } else {
+                        artwork = new P.Group();
+                        if (side === 'front') {
+                            artwork.addChild(makeEmblem(printArea.center));
+                        }
+                    }
+                    drawGuides();
+                    document.querySelectorAll('[data-side]').forEach((button) => {
+                        button.setAttribute('aria-pressed', String(button.dataset.side === side));
+                    });
+                    document.querySelector('#shirt-color').value = colors[side];
+                    updateSwatches();
+                    updateButtons();
+                    P.view.update();
+                }
+
+                /** Mark the active garment color. */
+                function updateSwatches() {
+                    document.querySelectorAll('[data-color]').forEach((button) => {
+                        button.setAttribute('aria-pressed', String(button.dataset.color === colors[side]));
+                    });
+                }
+
+                /** Keep an item within the print area where possible. */
+                function constrain(item) {
+                    const bounds = item.bounds;
+                    const dx = bounds.left < printArea.left ? printArea.left - bounds.left
+                        : bounds.right > printArea.right ? printArea.right - bounds.right : 0;
+                    const dy = bounds.top < printArea.top ? printArea.top - bounds.top
+                        : bounds.bottom > printArea.bottom ? printArea.bottom - bounds.bottom : 0;
+                    item.position = item.position.add(new P.Point(dx, dy));
+                }
+
+                /** Find an editable item under the pointer. */
+                function hitArtwork(point) {
+                    const hit = artwork.hitTest(point, { fill: true, stroke: true, tolerance: 7 });
+                    let item = hit?.item;
+                    while (item && item.parent !== artwork) { item = item.parent; }
+                    return item || null;
+                }
+
+                const tool = new P.Tool();
+                tool.onMouseDown = (event) => {
+                    if (mode === 'draw') {
+                        if (!printArea.contains(event.point)) { return; }
+                        drag = { before: snapshot() };
+                        stroke = new P.Path({
+                            strokeColor: ink.value, strokeWidth: 3,
+                            strokeCap: 'round', strokeJoin: 'round'
+                        });
+                        stroke.add(event.point);
+                        artwork.addChild(stroke);
+                        return;
+                    }
+                    selected = hitArtwork(event.point);
+                    drag = selected ? { before: snapshot(), point: event.point, position: selected.position.clone() } : null;
+                    drawGuides();
+                    updateButtons();
+                };
+                tool.onMouseDrag = (event) => {
+                    if (stroke) {
+                        if (printArea.contains(event.point)) { stroke.add(event.point); }
+                    } else if (drag && selected && mode === 'select') {
+                        selected.position = drag.position.add(event.point.subtract(drag.point));
+                        constrain(selected);
+                        drawGuides();
+                    }
+                };
+                tool.onMouseUp = () => {
+                    if (!drag) { return; }
+                    if (stroke) {
+                        if (stroke.segments.length < 2) {
+                            stroke.add(stroke.firstSegment.point.add([.1, .1]));
+                        }
+                        selected = stroke;
+                        stroke = null;
+                        constrain(selected);
+                    }
+                    record(drag.before);
+                    drag = null;
+                    drawGuides();
+                    updateButtons();
+                };
+
+                document.querySelectorAll('[data-side]').forEach((button) => {
+                    button.addEventListener('click', () => {
+                        switchSide(button.dataset.side);
+                    });
+                });
+                document.querySelectorAll('[data-mode]').forEach((button) => {
+                    button.addEventListener('click', () => {
+                        mode = button.dataset.mode;
+                        document.querySelectorAll('[data-mode]').forEach((other) => {
+                            other.setAttribute('aria-pressed', String(other === button));
+                        });
+                    });
+                });
+                document.querySelectorAll('[data-color]').forEach((button) => {
+                    button.style.background = button.dataset.color;
+                    button.addEventListener('click', () => {
+                        const before = snapshot();
+                        colors[side] = button.dataset.color;
+                        document.querySelector('#shirt-color').value = colors[side];
+                        garment.remove();
+                        drawGarment();
+                        garment.sendToBack();
+                        updateSwatches();
+                        record(before);
+                    });
+                });
+                document.querySelector('#shirt-color').addEventListener('change', (event) => {
+                    const before = snapshot();
+                    colors[side] = event.target.value;
+                    garment.remove();
+                    drawGarment();
+                    garment.sendToBack();
+                    updateSwatches();
+                    record(before);
+                });
+                document.querySelector('#add-text').addEventListener('click', () => {
+                    const value = document.querySelector('#print-text').value.trim();
+                    if (!value) { message.textContent = 'Nhập chữ cần thêm.'; return; }
+                    const before = snapshot();
+                    const text = new P.PointText({
+                        point: printArea.center, content: value, justification: 'center',
+                        fontFamily: 'Arial', fontWeight: 'bold', fontSize: Number(size.value), fillColor: ink.value
+                    });
+                    artwork.addChild(text);
+                    selected = text;
+                    constrain(text);
+                    drawGuides();
+                    record(before);
+                    message.textContent = 'Đã thêm chữ.';
+                });
+                document.querySelector('#remove').addEventListener('click', () => {
+                    if (!selected) { return; }
+                    const before = snapshot();
+                    selected.remove();
+                    selected = null;
+                    drawGuides();
+                    record(before);
+                });
+                document.querySelector('#undo').addEventListener('click', () => travel(undoStack, redoStack));
+                document.querySelector('#redo').addEventListener('click', () => travel(redoStack, undoStack));
+                document.querySelector('#boundary').addEventListener('change', (event) => {
+                    guideVisible = event.target.checked;
+                    drawGuides();
+                });
+                document.querySelector('#export').addEventListener('click', () => {
+                    guides.visible = false;
+                    const svg = P.project.exportSVG({ asString: true, bounds: 'content' });
+                    guides.visible = true;
+                    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+                    const image = new Image();
+                    image.onload = () => {
+                        const output = document.createElement('canvas');
+                        output.width = image.width * 2;
+                        output.height = image.height * 2;
+                        output.getContext('2d').drawImage(image, 0, 0, output.width, output.height);
+                        output.toBlob((blob) => {
+                            if (!blob) { message.textContent = 'Không thể xuất PNG.'; return; }
+                            const link = document.createElement('a');
+                            const downloadUrl = URL.createObjectURL(blob);
+                            link.href = downloadUrl;
+                            link.download = 'tshirt-' + side + '.png';
+                            link.click();
+                            setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+                        }, 'image/png');
+                        URL.revokeObjectURL(url);
+                    };
+                    image.onerror = () => {
+                        URL.revokeObjectURL(url);
+                        message.textContent = 'Không thể xuất PNG.';
+                    };
+                    image.src = url;
+                });
+                function resizeView() {
+                    const rect = canvas.parentElement.getBoundingClientRect();
+                    if (!rect.width || !rect.height) { return; }
+                    P.view.viewSize = new P.Size(rect.width, rect.height);
+                    P.view.zoom = Math.min(rect.width, rect.height) / 760;
+                    P.view.center = new P.Point(380, 380);
+                }
+                renderSide();
+                resizeView();
+                new ResizeObserver(resizeView).observe(canvas.parentElement);
+            });
+        </script>
+    </head>
+    <body>
+        <header>
+            <h1>Thiết kế T-shirt</h1>
+            <div class="row">
+                <button type="button" id="show-print" aria-pressed="false">Hình in</button>
+                <button type="button" id="show-pattern" aria-pressed="true">Rập 2D</button>
+                <button class="primary" id="export" type="button" hidden>Xuất PNG</button>
+            </div>
+        </header>
+        <main class="layout" id="print-layout" hidden>
+            <section class="workspace" aria-label="Bản thiết kế áo">
+                <div class="toolbar">
+                    <button type="button" data-side="front" aria-pressed="true">Mặt trước</button>
+                    <button type="button" data-side="back" aria-pressed="false">Mặt sau</button>
+                    <button type="button" data-mode="select" aria-pressed="true">Di chuyển</button>
+                    <button type="button" data-mode="draw" aria-pressed="false">Vẽ</button>
+                    <button type="button" id="undo" disabled>Hoàn tác</button>
+                    <button type="button" id="redo" disabled>Làm lại</button>
+                </div>
+                <div class="stage">
+                    <canvas id="artboard" width="760" height="760" aria-label="Xem trước áo T-shirt"></canvas>
+                </div>
+            </section>
+            <aside class="panel" aria-label="Công cụ thiết kế">
+                <section class="section">
+                    <h2>Màu áo</h2>
+                    <div class="swatches">
+                        <button class="swatch" type="button" data-color="#e8dfc7" aria-label="Kem"></button>
+                        <button class="swatch" type="button" data-color="#f4f3ed" aria-label="Trắng"></button>
+                        <button class="swatch" type="button" data-color="#34465c" aria-label="Xanh navy"></button>
+                        <button class="swatch" type="button" data-color="#789080" aria-label="Xanh rêu"></button>
+                        <button class="swatch" type="button" data-color="#b96c51" aria-label="Nâu đất"></button>
+                    </div>
+                    <label for="shirt-color">Màu tùy chọn</label>
+                    <input id="shirt-color" type="color" value="#e8dfc7">
+                </section>
+                <section class="section">
+                    <h2>Chữ và hình in</h2>
+                    <label for="print-text">Nội dung</label>
+                    <input id="print-text" type="text" maxlength="24" value="SUNFIELD">
+                    <label for="text-size">Cỡ chữ</label>
+                    <input id="text-size" type="range" min="10" max="32" value="20">
+                    <label for="ink">Màu in</label>
+                    <input id="ink" type="color" value="#244d48">
+                    <div class="row" style="margin-top: 12px">
+                        <button type="button" id="add-text">Thêm chữ</button>
+                        <button type="button" id="remove" disabled>Xóa phần chọn</button>
+                    </div>
+                    <label>
+                        <input id="boundary" type="checkbox">
+                        Hiện vùng in
+                    </label>
+                    <p id="message" role="status" aria-live="polite"></p>
+                </section>
+            </aside>
+        </main>
+        <main class="pattern-layout" id="pattern-layout">
+            <aside class="panel" aria-label="Thông số rập">
+                <section class="section">
+                    <h2>Thông số rập · mm</h2>
+                    <div class="measure-row"><label for="quarter">1/4 vòng ngực</label><input id="quarter" type="number" min="180" max="400" value="250"></div>
+                    <div class="measure-row"><label for="length">Dài thân</label><input id="length" type="number" min="400" max="900" value="680"></div>
+                    <div class="measure-row"><label for="shoulder">Nửa ngang vai</label><input id="shoulder" type="number" min="130" max="280" value="200"></div>
+                    <div class="measure-row"><label for="neck">Rộng cổ từ giữa</label><input id="neck" type="number" min="50" max="110" value="75"></div>
+                    <div class="measure-row"><label for="drop">Hạ vai</label><input id="drop" type="number" min="5" max="50" value="25"></div>
+                    <div class="measure-row"><label for="arm">Hạ nách</label><input id="arm" type="number" min="140" max="320" value="220"></div>
+                    <div class="measure-row"><label for="bicep">Vòng bắp tay</label><input id="bicep" type="number" min="220" max="550" value="360"></div>
+                    <div class="measure-row"><label for="cap">Cao mang tay</label><input id="cap" type="number" min="60" max="200" value="115"></div>
+                    <div class="measure-row"><label for="sleeve">Dài tay dưới nách</label><input id="sleeve" type="number" min="60" max="450" value="220"></div>
+                    <div class="measure-row"><label for="allowance">Chừa may</label><input id="allowance" type="number" min="0" max="20" value="8"></div>
+                </section>
+                <section class="section">
+                    <h2>Độ cầm tay áo</h2>
+                    <p id="ease-result" class="ease-result" role="status" aria-live="polite"></p>
+                </section>
+            </aside>
+            <section class="workspace pattern-board" aria-label="Bản rập T-shirt">
+                <svg id="pattern-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rập thân trước, thân sau và tay áo"></svg>
+            </section>
+        </main>
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const printLayout = document.querySelector('#print-layout');
+                const patternLayout = document.querySelector('#pattern-layout');
+                const printButton = document.querySelector('#show-print');
+                const patternButton = document.querySelector('#show-pattern');
+                const exportButton = document.querySelector('#export');
+                const svg = document.querySelector('#pattern-svg');
+                const result = document.querySelector('#ease-result');
+                const ns = 'http://www.w3.org/2000/svg';
+                const inputs = ['quarter', 'length', 'shoulder', 'neck', 'drop', 'arm', 'bicep', 'cap', 'sleeve', 'allowance']
+                    .map((id) => document.getElementById(id));
+
+                /** Create an SVG element with attributes. */
+                function element(tag, attributes, parent) {
+                    const node = document.createElementNS(ns, tag);
+                    Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
+                    parent.appendChild(node);
+                    return node;
+                }
+
+                /** Show the print editor or the pattern drafting view. */
+                function showView(pattern) {
+                    printLayout.hidden = pattern;
+                    patternLayout.hidden = !pattern;
+                    exportButton.hidden = pattern;
+                    printButton.setAttribute('aria-pressed', String(!pattern));
+                    patternButton.setAttribute('aria-pressed', String(pattern));
+                }
+
+                /** Draw a labelled path in a pattern group. */
+                function addPath(group, data, attributes = {}) {
+                    return element('path', { d: data, fill: 'none', ...attributes }, group);
+                }
+
+                /** Offset a closed seam path by the requested distance in millimetres. */
+                function offsetPath(path, distance, fold) {
+                    const length = path.getTotalLength();
+                    const count = Math.max(12, Math.ceil(length / 1.5));
+                    const points = Array.from({ length: count }, (_, index) => {
+                        const point = path.getPointAtLength(length * index / count);
+                        return { x: point.x, y: point.y };
+                    });
+                    let area = 0;
+                    points.forEach((point, index) => {
+                        const next = points[(index + 1) % count];
+                        area += point.x * next.y - next.x * point.y;
+                    });
+                    const sign = area >= 0 ? 1 : -1;
+                    const normal = (a, b) => {
+                        const dx = b.x - a.x;
+                        const dy = b.y - a.y;
+                        const magnitude = Math.hypot(dx, dy) || 1;
+                        return { x: sign * dy / magnitude, y: -sign * dx / magnitude };
+                    };
+                    const offset = points.map((point, index) => {
+                        const a = normal(points[(index + count - 1) % count], point);
+                        const b = normal(point, points[(index + 1) % count]);
+                        const divisor = Math.max(.4, 1 + a.x * b.x + a.y * b.y);
+                        const x = point.x + distance * (a.x + b.x) / divisor;
+                        const y = point.y + distance * (a.y + b.y) / divisor;
+                        return [(fold ? Math.max(0, x) : x).toFixed(2), y.toFixed(2)].join(' ');
+                    });
+                    return 'M ' + offset.join(' L ') + ' Z';
+                }
+
+                /** Draft one half bodice on the centre fold. */
+                function bodice(m, front) {
+                    const depth = front ? 85 : 22;
+                    const neck = 'M 0 ' + depth + ' C ' + (m.neck * .48) + ' ' + depth + ' ' +
+                        (m.neck * .9) + ' ' + (depth * .45) + ' ' + m.neck + ' 0';
+                    const armhole = 'M ' + m.shoulder + ' ' + m.drop + ' C ' +
+                        (m.shoulder - (front ? 24 : 8)) + ' ' + (m.drop + (m.arm - m.drop) * .48) + ' ' +
+                        (m.quarter - (front ? 57 : 34)) + ' ' + (m.arm - 8) + ' ' + m.quarter + ' ' + m.arm;
+                    const seam = neck + ' L ' + m.shoulder + ' ' + m.drop + ' ' +
+                        armhole.slice(armhole.indexOf(' C')) + ' L ' + m.quarter + ' ' + m.length +
+                        ' L 0 ' + m.length + ' Z';
+                    return { seam, armhole };
+                }
+
+                /** Draft an asymmetric sleeve cap and its tapered sleeve. */
+                function sleeve(m) {
+                    const w = m.bicep;
+                    const c = m.cap;
+                    const cap = 'M 0 ' + c + ' C ' + (w * .10) + ' ' + (c * .62) + ' ' +
+                        (w * .27) + ' 0 ' + (w * .5) + ' 0 C ' + (w * .73) + ' 0 ' +
+                        (w * .87) + ' ' + (c * .74) + ' ' + w + ' ' + c;
+                    return {
+                        cap,
+                        seam: cap + ' L ' + (w * .9) + ' ' + (c + m.sleeve) +
+                            ' L ' + (w * .1) + ' ' + (c + m.sleeve) + ' Z'
+                    };
+                }
+
+                /** Render the seam line and the cutting line for one pattern piece. */
+                function drawPiece(group, seam, allowance, fold) {
+                    const path = addPath(group, seam, {
+                        fill: '#e2ece5', stroke: '#225b55', 'stroke-width': 1.8
+                    });
+                    if (allowance > 0) {
+                        const cutting = addPath(group, offsetPath(path, allowance, fold), {
+                            fill: '#f2dfc6', stroke: '#b47035', 'stroke-width': 1.3
+                        });
+                        group.insertBefore(cutting, path);
+                    }
+                    return path;
+                }
+
+                /** Update all pieces and the measured sleeve ease. */
+                function redraw() {
+                    const m = Object.fromEntries(inputs.map((input) => [input.id, input.valueAsNumber]));
+                    if (inputs.some((input) => !input.validity.valid || !Number.isFinite(m[input.id])) ||
+                        m.neck >= m.shoulder || m.shoulder >= m.quarter || m.drop >= m.arm || m.arm >= m.length) {
+                        result.dataset.state = 'warn';
+                        result.textContent = 'Kiểm tra kích thước vai, cổ, nách và thân.';
+                        return;
+                    }
+                    svg.replaceChildren();
+                    const front = bodice(m, true);
+                    const back = bodice(m, false);
+                    const arm = sleeve(m);
+                    const margin = m.allowance + 20;
+                    const gap = margin * 2 + 20;
+                    const frontX = margin;
+                    const backX = frontX + m.quarter + gap;
+                    const sleeveX = backX + m.quarter + gap;
+                    const top = 52 + m.allowance;
+                    const height = Math.max(m.length, m.cap + m.sleeve) + top + margin + 34;
+                    const width = sleeveX + m.bicep + margin;
+                    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+                    const pieces = [
+                        { x: frontX, title: 'Thân trước · cổ 85 mm', data: front, fold: true },
+                        { x: backX, title: 'Thân sau · cổ 22 mm', data: back, fold: true },
+                        { x: sleeveX, title: 'Tay áo', data: arm, fold: false }
+                    ];
+                    pieces.forEach((piece) => {
+                        element('text', {
+                            x: piece.x, y: 26, fill: '#26343a', 'font-size': 16, 'font-weight': 600
+                        }, svg).textContent = piece.title;
+                        const group = element('g', { transform: 'translate(' + piece.x + ' ' + top + ')' }, svg);
+                        drawPiece(group, piece.data.seam, m.allowance, piece.fold);
+                        if (piece.fold) {
+                            addPath(group, 'M 0 ' + (piece.data === front ? 85 : 22) + ' L 0 ' + m.length, {
+                                stroke: '#527b70', 'stroke-width': 2, 'stroke-dasharray': '6 4'
+                            });
+                        }
+                    });
+                    const measure = element('g', { visibility: 'hidden' }, svg);
+                    const frontLength = addPath(measure, front.armhole).getTotalLength();
+                    const backLength = addPath(measure, back.armhole).getTotalLength();
+                    const capLength = addPath(measure, arm.cap).getTotalLength();
+                    measure.remove();
+                    const ease = capLength - frontLength - backLength;
+                    const valid = ease >= 0 && ease <= 25;
+                    const format = (value) => value.toFixed(1);
+                    result.dataset.state = valid ? 'ok' : 'warn';
+                    result.textContent = 'Nách trước ' + format(frontLength) + ' mm · Nách sau ' + format(backLength) +
+                        ' mm · Tổng ' + format(frontLength + backLength) + ' mm · Mang tay ' + format(capLength) +
+                        ' mm · Độ cầm ' + (ease > 0 ? '+' : '') + format(ease) + ' mm. ' +
+                        (valid ? 'Đạt 0–25 mm.' : 'Điều chỉnh vòng bắp tay hoặc cao mang tay.');
+                }
+
+                printButton.addEventListener('click', () => showView(false));
+                patternButton.addEventListener('click', () => showView(true));
+                inputs.forEach((input) => input.addEventListener('input', redraw));
+                redraw();
+            });
+        </script>
+    </body>
+</html>

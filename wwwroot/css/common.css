@@ -56,6 +56,8 @@ svg { display: block; }
 .brand-light, .footer-brand span { color: var(--accent); font-weight: 500; }
 .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: var(--accent); color: white; }
 .brand-mark svg { width: 22px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.site-logo { display: block; width: 160px; height: auto; }
+:root[data-theme='dark'] .site-logo { padding: 3px 5px; border-radius: 5px; background: #f3f6f7; }
 .primary-nav { display: flex; gap: 32px; margin-left: auto; }
 .primary-nav a { color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; transition: color 140ms ease; }
 .primary-nav a:hover { color: var(--accent); }
