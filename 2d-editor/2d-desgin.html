@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f5f7">
+  <title>2D Desgin — sunnytools</title>
+  <link rel="stylesheet" href="../wwwroot/css/common.css">
+  <link rel="stylesheet" href="../wwwroot/css/2d-editor/2d-desgin.css">
+  <script src="../wwwroot/js/common.js" defer></script>
+  <script src="../wwwroot/paper-full.js" defer></script>
+  <script src="../wwwroot/js/2d-editor/2d-desgin.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 25 24 7M8 8h16v16M5 16h7M20 27h7"/></svg></span><span>sunny<span class="brand-light">tools</span></span></a>
+      <nav class="primary-nav" id="primary-nav" aria-label="Điều hướng chính">
+        <a href="../averager/averager-per-sheet.html">Average</a>
+        <a href="2d-desgin.html" aria-current="page">2D Design</a>
+        <a href="../index.html#about">Về chúng tôi</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-button theme-toggle" type="button" aria-label="Đổi giao diện">
+          <svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+          <svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.3A8.7 8.7 0 0 1 8.7 3.6a8.8 8.8 0 1 0 11.7 11.7Z"/></svg>
+        </button>
+        <button class="icon-button menu-toggle" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="primary-nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="editor-page">
+    <div class="editor-heading">
+      <div><h1>2D Desgin</h1><p>Thiết kế và chỉnh sửa hình trên bảng vẽ</p></div>
+      <button class="export-button" id="export" type="button">Xuất SVG</button>
+    </div>
+    <div class="editor">
+      <div class="command-bar" aria-label="Thao tác bảng vẽ">
+        <div class="history-actions">
+          <button id="undo" type="button" title="Hoàn tác (Ctrl+Z)">↶ <span>Hoàn tác</span></button>
+          <button id="redo" type="button" title="Làm lại (Ctrl+Y)">↷ <span>Làm lại</span></button>
+          <button id="group" type="button" title="Gộp các hình đã chọn (Ctrl+G)" disabled>Gộp nhóm</button>
+          <button id="ungroup" type="button" title="Tách nhóm (Ctrl+Shift+G)" disabled>Tách nhóm</button>
+        </div>
+        <div class="view-actions">
+          <button id="zoom-out" type="button" aria-label="Thu nhỏ">−</button>
+          <output id="zoom-value">100%</output>
+          <button id="zoom-in" type="button" aria-label="Phóng to">＋</button>
+          <button id="fit" type="button">Vừa khung</button>
+        </div>
+      </div>
+      <div class="editor-body">
+        <aside class="toolbox" aria-label="Công cụ vẽ">
+          <h2>Công cụ</h2>
+          <div class="tool-list">
+            <button type="button" data-tool="select" aria-pressed="true" title="Chọn (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 14 11-7 1-3 6Z"/></svg><span>Chọn</span><kbd>V</kbd></button>
+            <button type="button" data-tool="node" aria-pressed="false" title="Chỉnh điểm (A)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 19 8-14 8 14"/><rect x="9" y="2" width="6" height="6"/><rect x="2" y="17" width="4" height="4"/><rect x="18" y="17" width="4" height="4"/></svg><span>Chỉnh điểm</span><kbd>A</kbd></button>
+            <button type="button" data-tool="rect" aria-pressed="false" title="Hình chữ nhật (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/></svg><span>Chữ nhật</span><kbd>R</kbd></button>
+            <button type="button" data-tool="triangle" aria-pressed="false" title="Hình tam giác (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20H2Z"/></svg><span>Tam giác</span><kbd>T</kbd></button>
+            <button type="button" data-tool="circle" aria-pressed="false" title="Hình tròn (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg><span>Hình tròn</span><kbd>C</kbd></button>
+            <button type="button" data-tool="ellipse" aria-pressed="false" title="Hình elip (E)"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="6"/></svg><span>Elip</span><kbd>E</kbd></button>
+            <button type="button" data-tool="line" aria-pressed="false" title="Đường thẳng (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 16-16"/></svg><span>Đường thẳng</span><kbd>L</kbd></button>
+            <button type="button" data-tool="pen" aria-pressed="false" title="Đường nhiều điểm (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 19 5-12 6 8 5-11"/><circle cx="4" cy="19" r="2"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="15" r="2"/><circle cx="20" cy="4" r="2"/></svg><span>Đường nhiều điểm</span><kbd>P</kbd></button>
+            <button type="button" data-tool="add" aria-pressed="false" title="Thêm điểm (N)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-9-5v10m-5-5h10"/><circle cx="12" cy="12" r="3"/></svg><span>Thêm điểm</span><kbd>N</kbd></button>
+            <button type="button" data-tool="pan" aria-pressed="false" title="Di chuyển bảng (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5a2 2 0 0 1 4 0v6-8a2 2 0 0 1 4 0v8-5a2 2 0 0 1 4 0v8c0 5-3 8-8 8-4 0-6-2-9-7-2-4 1-6 5-3Z"/></svg><span>Di chuyển</span><kbd>H</kbd></button>
+          </div>
+          <button id="delete" class="delete-button" type="button">Xóa hình đã chọn</button>
+        </aside>
+        <section class="drawing-section" aria-label="Bảng vẽ">
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas id="drawing" tabindex="0" aria-label="Bảng vẽ tương tác" aria-describedby="keyboard-help"></canvas>
+          </div>
+          <div class="canvas-status"><span id="tool-hint" role="status" aria-live="polite">Chọn hình để di chuyển.</span><span>Đơn vị mm</span></div>
+          <p class="keyboard-help" id="keyboard-help">Trên bảng vẽ, dùng phím mũi tên để di chuyển con trỏ và Enter để đặt điểm. Với đường nhiều điểm, nhấn Ctrl+Enter để kết thúc. Khi chỉnh điểm, dùng [ và ] để chọn điểm. Giữ Shift khi nhấp để chọn nhiều hình, sau đó bấm Gộp nhóm.</p>
+        </section>
+        <aside class="properties" aria-label="Thuộc tính hình">
+          <h2>Thuộc tính</h2>
+          <p id="selection-name">Chưa chọn hình</p>
+          <div class="measure-grid">
+            <label>X <input id="prop-x" type="number" step="any" disabled></label>
+            <label>Y <input id="prop-y" type="number" step="any" disabled></label>
+            <label>Rộng (mm) <input id="prop-w" type="number" min="0" step="any" disabled></label>
+            <label>Cao (mm) <input id="prop-h" type="number" min="0" step="any" disabled></label>
+          </div>
+          <dl class="measurements">
+            <div><dt>Diện tích</dt><dd id="area">—</dd></div>
+            <div><dt>Độ dài đường</dt><dd id="length">—</dd></div>
+          </dl>
+          <label class="color-field">Màu nét <input id="stroke" type="color" value="#245f88" disabled></label>
+          <label class="color-field">Màu tô <input id="fill" type="color" value="#dbeef7" disabled></label>
+          <label class="fill-toggle"><input id="use-fill" type="checkbox" disabled> Hiển thị màu tô</label>
+          <label class="fill-toggle"><input id="grid" type="checkbox" checked> Hiển thị lưới</label>
+        </aside>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
